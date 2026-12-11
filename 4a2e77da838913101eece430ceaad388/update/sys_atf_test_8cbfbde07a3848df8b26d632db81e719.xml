@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_atf_test">
+    <sys_atf_test action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <copied_from/>
+        <description>Como atendente, cria um Pedido com observação contendo HTML/script e um Item: valida senha gerada, state=Aguardando, observação sanitizada (tags removidas) e limitada a 200 caracteres, preço copiado e total &gt; 0 (BRs de insert). Depois muda para Preparando (valida Iniciado em preenchido e Pronto em vazio) e para Pronto (valida Iniciado em e Pronto em preenchidos, Entregue em vazio).</description>
+        <enable_parameterized_testing>false</enable_parameterized_testing>
+        <fail_on_server_error>true</fail_on_server_error>
+        <name>Totem - Pedido: Aguardando &gt; Preparando &gt; Pronto com timestamps</name>
+        <parameters/>
+        <remember/>
+        <sn_atf_tg_generated>false</sn_atf_tg_generated>
+        <sys_class_name>sys_atf_test</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:51</sys_created_on>
+        <sys_id>8cbfbde07a3848df8b26d632db81e719</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Totem - Pedido: Aguardando &gt; Preparando &gt; Pronto com timestamps</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sys_atf_test_8cbfbde07a3848df8b26d632db81e719</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:51</sys_updated_on>
+        <test_origin>manual</test_origin>
+    </sys_atf_test>
+    <sys_variable_value action="delete_multiple" query="document_key=8cbfbde07a3848df8b26d632db81e719"/>
+</record_update>

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_section caption="Pedido" section_id="76cf5f8c422d44c49b3fd2e230334287" sys_domain="global" table="x_2347852_totem_0_order" version="3" view="">
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.begin_split</element>
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>bd81f194e5ba4cd382062c95ca692603</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type>.begin_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>number</element>
+            <position>1</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>7d693605f3f74d2697031616feeb93af</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>ticket_code</element>
+            <position>2</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>63353d50457d4188995b7f9d7b678be9</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>state</element>
+            <position>3</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>6df0f76677b14be090503a6eff25e695</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>total</element>
+            <position>4</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>512fcce6306a429e83ab835562b5f17c</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.split</element>
+            <position>5</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>fd318be504b14507924d9e628e5fd875</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type>.split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>opened_at</element>
+            <position>6</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>045ca691d98b447aa52bb800b45796c8</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>started_at</element>
+            <position>7</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>066fd410e11a41da84fcf0568a183784</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>ready_at</element>
+            <position>8</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>0064862198d24613affaa7eeb16b3378</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>delivered_at</element>
+            <position>9</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>904cf909685b467bb5962ce31bd1b3f3</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>.end_split</element>
+            <position>10</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>ffea44e172054c7c88920ce489e845f3</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type>.end_split</type>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>short_description</element>
+            <position>11</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>70ffe4dd56a844628a35fe920db4ae51</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>observacao</element>
+            <position>12</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>add415ebff6840a28610bb991f3a284f</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_element action="INSERT_OR_UPDATE">
+            <element>payment_status</element>
+            <position>13</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:54:51</sys_created_on>
+            <sys_id>5498c2c596bb4e0b8bc39282679372c2</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_ui_formatter/>
+            <sys_ui_section caption="Pedido" display_value="Pedido" name="x_2347852_totem_0_order" sys_domain="global" view="Default view">76cf5f8c422d44c49b3fd2e230334287</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:54:51</sys_updated_on>
+            <sys_user/>
+            <type/>
+        </sys_ui_element>
+        <sys_ui_section action="INSERT_OR_UPDATE">
+            <caption>Pedido</caption>
+            <header>false</header>
+            <name>x_2347852_totem_0_order</name>
+            <roles/>
+            <sys_class_name>sys_ui_section</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 20:53:55</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>76cf5f8c422d44c49b3fd2e230334287</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2347852_totem_0_order</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+            <sys_update_name>sys_ui_section_76cf5f8c422d44c49b3fd2e230334287</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 20:53:55</sys_updated_on>
+            <sys_user/>
+            <title>false</title>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_section>
+    </sys_ui_section>
+</record_update>

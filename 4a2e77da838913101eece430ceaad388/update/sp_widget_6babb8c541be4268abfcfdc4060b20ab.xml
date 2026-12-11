@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function () {
+    /**
+     * Burger Express - Header – client controller
+     * Widget apenas de apresentação: todo o conteúdo vem de c.data (server script).
+     */
+    var c = this;
+    c.ready = true;
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>/* Burger Express - Header – usa somente tokens var(--bx-*) do tema */
+.bx-brandbar {
+  background: var(--bx-red);
+  color: var(--bx-on-red);
+  font-family: var(--bx-font);
+  border-radius: 0 0 var(--bx-radius-lg) var(--bx-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--bx-shadow);
+  margin-bottom: var(--bx-space-5);
+}
+
+.bx-brandbar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--bx-space-4);
+  padding: var(--bx-space-4) var(--bx-space-6);
+}
+
+/* Selo redondo amarelo com o logo placeholder */
+.bx-brandbar__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-yellow);
+  box-shadow: var(--bx-shadow-sm);
+  font-size: var(--bx-text-xl);
+  line-height: 1;
+}
+
+.bx-brandbar__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bx-brandbar__name {
+  font-size: var(--bx-text-xl);
+  font-weight: var(--bx-weight-black);
+  line-height: 1.1;
+  letter-spacing: 0.5px;
+}
+
+.bx-brandbar__subtitle {
+  font-size: var(--bx-text-sm);
+  font-weight: var(--bx-weight-bold);
+  color: var(--bx-on-red);
+}
+
+/* Versão compacta (cozinha / telas menores) */
+.bx-brandbar--compact {
+  .bx-brandbar__inner { padding: var(--bx-space-3) var(--bx-space-5); }
+  .bx-brandbar__logo { width: 52px; height: 52px; font-size: var(--bx-text-lg); }
+  .bx-brandbar__name { font-size: var(--bx-text-lg); }
+}
+
+/* Versão escura (painel de TV) – nome em amarelo sobre fundo escuro */
+.bx-brandbar--dark {
+  background: var(--bx-dark);
+  color: var(--bx-on-dark);
+  box-shadow: none;
+  margin-bottom: 0;
+  border-radius: 0;
+  .bx-brandbar__inner { padding: 1.5vh 3vw; }
+  .bx-brandbar__logo { width: 6vh; height: 6vh; font-size: 3.6vh; }
+  .bx-brandbar__name { color: var(--bx-on-dark-accent); font-size: 4vh; }
+  .bx-brandbar__subtitle { color: var(--bx-on-dark); font-size: 2.4vh; }
+}
+</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description>Cabeçalho da marca com nome configurável, subtítulo opcional e faixa vermelho/amarelo.</description>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2347852_totem_0_bx_header</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>Burger Express - Header</name>
+        <option_schema>[{"name":"brand_name","label":"Nome da marca","type":"string","section":"Presentation","default_value":"Burger Express"},{"name":"subtitle","label":"Subtítulo","type":"string","section":"Presentation","default_value":""},{"name":"variant","label":"Variante","type":"choice","section":"Presentation","default_value":"default","choices":[{"label":"Padrão","value":"default"},{"label":"Compacta","value":"compact"},{"label":"Escura (painel)","value":"dark"}]}]</option_schema>
+        <public>true</public>
+        <roles/>
+        <script><![CDATA[/**
+ * Burger Express - Header – server script
+ * Lê as options da instância (widgetParameters) com valores padrão seguros.
+ *   brand_name : nome da marca exibido (padrão "Burger Express")
+ *   subtitle   : texto menor opcional abaixo da marca
+ *   variant    : 'default' | 'compact' | 'dark'
+ */
+(function () {
+    data.brand_name = options.brand_name ? String(options.brand_name) : 'Burger Express';
+    data.subtitle = options.subtitle ? String(options.subtitle) : '';
+
+    var allowedVariants = { default: true, compact: true, dark: true };
+    data.variant = allowedVariants[options.variant] ? String(options.variant) : 'default';
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:54:44</sys_created_on>
+        <sys_id>6babb8c541be4268abfcfdc4060b20ab</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Burger Express - Header</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sp_widget_6babb8c541be4268abfcfdc4060b20ab</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:54:44</sys_updated_on>
+        <template><![CDATA[<!-- Burger Express - Header: faixa da marca reutilizável (nome configurável via options) -->
+<div class="bx-brandbar bx-brandbar--{{c.data.variant}}">
+  <div class="bx-brandbar__inner">
+    <!-- Logo placeholder (marca fictícia). Troque o emoji por um SVG/imagem se desejar -->
+    <span class="bx-brandbar__logo" aria-hidden="true">]]>🍔<![CDATA[</span>
+    <div class="bx-brandbar__text">
+      <span class="bx-brandbar__name">{{c.data.brand_name}}</span>
+      <span class="bx-brandbar__subtitle" ng-if="c.data.subtitle">{{c.data.subtitle}}</span>
+    </div>
+  </div>
+  <div class="bx-stripe" aria-hidden="true"></div>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_angular_provider">
+    <sp_angular_provider action="INSERT_OR_UPDATE">
+        <name>bxComboCard</name>
+        <script><![CDATA[function bxComboCard() {
+    /**
+     * Diretiva <bx-combo-card> – card de combo reutilizável (SPAngularProvider).
+     *
+     * Uso:
+     *   <bx-combo-card combo="combo" qty="c.qty(combo)" icon="]]>🍔<![CDATA[" price="R$ 32,90"
+     *                  on-add="c.add(combo)" on-decrease="c.decrease(combo)"></bx-combo-card>
+     *
+     * - combo      : objeto {sys_id, name, description, price}
+     * - qty        : quantidade atual no carrinho (0 = mostra botão "Adicionar")
+     * - icon       : ilustração placeholder (emoji)
+     * - price      : preço já formatado em pt-BR
+     * - onAdd / onDecrease : callbacks do widget pai
+     *
+     * Texto sempre por interpolação {{ }} (nada de ng-bind-html).
+     * Estilos: classes .bx-* do tema + .combo-card* no styles.scss do widget Totem.
+     */
+    var template =
+        '<article class="bx-card combo-card" ng-class="{\'is-in-cart\': qty > 0}">' +
+        '  <div class="combo-card__art" aria-hidden="true">{{icon}}</div>' +
+        '  <h2 class="combo-card__name">{{combo.name}}</h2>' +
+        '  <p class="combo-card__desc" ng-if="combo.description">{{combo.description}}</p>' +
+        '  <p class="combo-card__price"><span class="sr-only">Preço: </span>{{price}}</p>' +
+        '  <div class="combo-card__actions">' +
+        '    <button type="button" class="bx-btn bx-btn--primary bx-btn--lg bx-btn--block" ng-if="!qty"' +
+        '            ng-click="onAdd()" aria-label="Adicionar {{combo.name}} ao pedido">' +
+        '      <span aria-hidden="true">+</span> Adicionar' +
+        '    </button>' +
+        '    <div class="bx-stepper combo-card__stepper" ng-if="qty" role="group" aria-label="Quantidade de {{combo.name}}">' +
+        '      <button type="button" class="bx-stepper__btn" ng-click="onDecrease()"' +
+        '              aria-label="Diminuir quantidade de {{combo.name}}">&minus;</button>' +
+        '      <span class="bx-stepper__value" aria-live="polite">{{qty}}</span>' +
+        '      <button type="button" class="bx-stepper__btn bx-stepper__btn--plus" ng-click="onAdd()"' +
+        '              aria-label="Aumentar quantidade de {{combo.name}}">+</button>' +
+        '    </div>' +
+        '  </div>' +
+        '</article>';
+
+    return {
+        restrict: 'E',
+        scope: {
+            combo: '=',
+            qty: '=',
+            icon: '@',
+            price: '@',
+            onAdd: '&',
+            onDecrease: '&',
+        },
+        template: template,
+    };
+}
+]]></script>
+        <sys_class_name>sp_angular_provider</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:54:42</sys_created_on>
+        <sys_id>e40a5f4229674f0ba6174ddb2e6cd6c8</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>bxComboCard</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sp_angular_provider_e40a5f4229674f0ba6174ddb2e6cd6c8</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:54:42</sys_updated_on>
+        <type>directive</type>
+    </sp_angular_provider>
+</record_update>

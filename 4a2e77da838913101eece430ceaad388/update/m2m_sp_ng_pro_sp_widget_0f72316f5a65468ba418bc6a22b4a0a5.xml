@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="m2m_sp_ng_pro_sp_widget">
+    <m2m_sp_ng_pro_sp_widget action="INSERT_OR_UPDATE">
+        <sp_angular_provider display_value="">e40a5f4229674f0ba6174ddb2e6cd6c8</sp_angular_provider>
+        <sp_widget display_value="Totem - Autoatendimento">71466a8f992e4598a182188e2155c29c</sp_widget>
+        <sys_class_name>m2m_sp_ng_pro_sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:54:42</sys_created_on>
+        <sys_id>0f72316f5a65468ba418bc6a22b4a0a5</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name/>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>m2m_sp_ng_pro_sp_widget_0f72316f5a65468ba418bc6a22b4a0a5</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:54:42</sys_updated_on>
+    </m2m_sp_ng_pro_sp_widget>
+</record_update>

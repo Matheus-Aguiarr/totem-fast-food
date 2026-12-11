@@ -1,0 +1,495 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_css">
+    <sp_css action="INSERT_OR_UPDATE">
+        <css>/* =====================================================================
+ * Burger Express – TEMA CENTRAL (único lugar com valores de design)
+ *
+ * Este arquivo é publicado como registro sp_css e carregado em TODAS as
+ * páginas do portal Totem através do SPTheme "Burger Express"
+ * (ver burger-express-theme.now.ts).
+ *
+ * Para trocar a identidade visual basta editar as variáveis em :root.
+ * Os widgets usam SOMENTE var(--bx-*) e as classes utilitárias .bx-*.
+ * O nome da marca (texto) é configurado no widget "Burger Express - Header"
+ * (option brand_name), pois CSS não pode carregar texto de marca.
+ *
+ * Observação: o Service Portal define html { font-size: 10px }, por isso
+ * usamos px/clamp() aqui (1rem = 10px no SP).
+ * ===================================================================== */
+
+:root {
+  /* ---------- Cores da marca ---------- */
+  --bx-red: #DA291C;
+  --bx-red-dark: #A51F14;
+  --bx-red-deep: #5E120C;
+  --bx-yellow: #FFC72C;
+  --bx-yellow-dark: #E0A800;
+  --bx-yellow-soft: #FFF4CC;
+  --bx-text: #27251F;
+  --bx-text-muted: #5C574C;
+  --bx-bg: #FFFBF0;
+  --bx-surface: #FFFFFF;
+  --bx-gray: #E8E2D6;
+  --bx-gray-dark: #CFC6B4;
+  --bx-green: #2E9B4E;
+  --bx-green-dark: #237A3C;
+
+  /* Superfícies escuras (painel de TV) */
+  --bx-dark: #27251F;
+  --bx-dark-surface: #3A3731;
+  --bx-dark-surface-2: #4A463E;
+
+  /* Cores "sobre" (texto/ícone em cima de cada fundo) – contraste AA */
+  --bx-on-red: #FFFFFF;
+  --bx-on-yellow: var(--bx-text);
+  --bx-on-gray: var(--bx-text);
+  --bx-on-green: #FFFFFF;
+  --bx-on-dark: #FFFFFF;
+  --bx-on-dark-accent: var(--bx-yellow);
+
+  /* Estados / transparências */
+  --bx-overlay: rgba(39, 37, 31, 0.72);
+  --bx-skeleton-base: #EFE9DC;
+  --bx-skeleton-shine: #FBF7EE;
+  --bx-skeleton-dark-base: #3A3731;
+  --bx-skeleton-dark-shine: #4F4A41;
+  --bx-focus-ring: var(--bx-text);
+  --bx-focus-halo: var(--bx-yellow);
+
+  /* ---------- Raios ---------- */
+  --bx-radius-sm: 16px;
+  --bx-radius: 20px;
+  --bx-radius-lg: 24px;
+  --bx-radius-pill: 999px;
+
+  /* ---------- Sombras suaves ---------- */
+  --bx-shadow-sm: 0 2px 6px rgba(39, 37, 31, 0.08);
+  --bx-shadow: 0 6px 18px rgba(39, 37, 31, 0.10);
+  --bx-shadow-lg: 0 14px 36px rgba(39, 37, 31, 0.18);
+  --bx-shadow-up: 0 -8px 24px rgba(39, 37, 31, 0.14);
+  --bx-glow: 0 0 0 6px rgba(255, 199, 44, 0.55), 0 0 32px rgba(255, 199, 44, 0.65);
+
+  /* ---------- Espaçamentos ---------- */
+  --bx-space-1: 4px;
+  --bx-space-2: 8px;
+  --bx-space-3: 12px;
+  --bx-space-4: 16px;
+  --bx-space-5: 24px;
+  --bx-space-6: 32px;
+  --bx-space-7: 48px;
+  --bx-space-8: 64px;
+
+  /* ---------- Tipografia (mínimo 18px no totem) ---------- */
+  --bx-font: 'Nunito', 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --bx-text-sm: 18px;
+  --bx-text-base: 20px;
+  --bx-text-md: 24px;
+  --bx-text-lg: 28px;
+  --bx-text-xl: 36px;
+  --bx-text-2xl: 48px;
+  --bx-text-3xl: 64px;
+  --bx-text-hero: clamp(120px, 22vw, 260px);
+  --bx-weight-regular: 400;
+  --bx-weight-semibold: 600;
+  --bx-weight-bold: 700;
+  --bx-weight-extra: 800;
+  --bx-weight-black: 900;
+  --bx-line: 1.35;
+
+  /* ---------- Movimento ---------- */
+  --bx-ease-fast: 150ms;
+  --bx-ease: 200ms;
+  --bx-ease-slow: 250ms;
+  --bx-curve: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ---------- Alvos de toque ---------- */
+  --bx-touch-min: 56px;
+  --bx-touch: 64px;
+  --bx-touch-lg: 72px;
+  --bx-touch-xl: 88px;
+
+  /* Tempo da barra de contagem regressiva (tela da senha) */
+  --bx-countdown-duration: 10s;
+}
+
+/* ---------- Base do portal ---------- */
+body {
+  background: var(--bx-bg);
+  color: var(--bx-text);
+  font-family: var(--bx-font);
+}
+
+/* Navbar do Stock Header (página /cozinha e login) nas cores da marca */
+.sp-page-root &gt; header .navbar,
+.sp-page-root &gt; header .navbar-default {
+  background: var(--bx-red);
+  border-color: var(--bx-red-dark);
+}
+.sp-page-root &gt; header .navbar a,
+.sp-page-root &gt; header .navbar .navbar-brand,
+.sp-page-root &gt; header .navbar .nav &gt; li &gt; a {
+  color: var(--bx-on-red);
+}
+
+/* =====================================================================
+ * BOTÕES  .bx-btn + variantes
+ * ===================================================================== */
+.bx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bx-space-2);
+  min-height: var(--bx-touch-min);
+  padding: var(--bx-space-3) var(--bx-space-5);
+  border: 3px solid transparent;
+  border-radius: var(--bx-radius-sm);
+  font-family: var(--bx-font);
+  font-size: var(--bx-text-base);
+  font-weight: var(--bx-weight-extra);
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  box-shadow: var(--bx-shadow-sm);
+  transition: transform var(--bx-ease-fast) var(--bx-curve),
+              background-color var(--bx-ease) var(--bx-curve),
+              box-shadow var(--bx-ease) var(--bx-curve),
+              border-color var(--bx-ease) var(--bx-curve);
+}
+.bx-btn:hover { text-decoration: none; box-shadow: var(--bx-shadow); }
+.bx-btn:active:not([disabled]) { transform: scale(0.97); box-shadow: none; }
+.bx-btn[disabled],
+.bx-btn.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+/* Primário: vermelho com texto branco (≈4.9:1 – AA) */
+.bx-btn--primary { background: var(--bx-red); color: var(--bx-on-red); }
+.bx-btn--primary:hover:not([disabled]),
+.bx-btn--primary:focus { background: var(--bx-red-dark); color: var(--bx-on-red); }
+
+/* Destaque: amarelo com texto escuro (≈10:1) */
+.bx-btn--accent { background: var(--bx-yellow); color: var(--bx-on-yellow); }
+.bx-btn--accent:hover:not([disabled]),
+.bx-btn--accent:focus { background: var(--bx-yellow-dark); color: var(--bx-on-yellow); }
+
+/* Sucesso: verde com texto branco – só passa AA como texto GRANDE em negrito,
+   por isso a fonte mínima deste botão é 24px / 800 */
+.bx-btn--success {
+  background: var(--bx-green);
+  color: var(--bx-on-green);
+  font-size: var(--bx-text-md);
+  font-weight: var(--bx-weight-black);
+}
+.bx-btn--success:hover:not([disabled]),
+.bx-btn--success:focus { background: var(--bx-green-dark); color: var(--bx-on-green); }
+
+/* Neutro: cinza com texto escuro */
+.bx-btn--neutral { background: var(--bx-gray); color: var(--bx-on-gray); }
+.bx-btn--neutral:hover:not([disabled]),
+.bx-btn--neutral:focus { background: var(--bx-gray-dark); color: var(--bx-on-gray); }
+
+/* Fantasma: sem fundo, texto escuro sublinhado */
+.bx-btn--ghost {
+  background: transparent;
+  color: var(--bx-red-dark);
+  box-shadow: none;
+  text-decoration: underline;
+}
+.bx-btn--ghost:hover:not([disabled]) { background: var(--bx-yellow-soft); box-shadow: none; }
+
+/* Tamanhos */
+.bx-btn--lg { min-height: var(--bx-touch); font-size: var(--bx-text-md); padding: var(--bx-space-3) var(--bx-space-6); }
+.bx-btn--xl { min-height: var(--bx-touch-xl); font-size: var(--bx-text-lg); padding: var(--bx-space-4) var(--bx-space-7); border-radius: var(--bx-radius); }
+.bx-btn--block { display: flex; width: 100%; }
+
+/* Status atual (ex.: botões da cozinha) */
+.bx-btn.is-current {
+  border-color: var(--bx-text);
+  box-shadow: inset 0 0 0 3px var(--bx-surface);
+}
+
+/* =====================================================================
+ * FOCO VISÍVEL (teclado / leitor) – contorno grosso + halo amarelo
+ * ===================================================================== */
+.bx-btn:focus-visible,
+.bx-chip:focus-visible,
+.bx-stepper__btn:focus-visible,
+.bx-field:focus-visible,
+.bx-focusable:focus-visible {
+  outline: 4px solid var(--bx-focus-ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px var(--bx-focus-halo);
+}
+.bx-btn:focus:not(:focus-visible),
+.bx-chip:focus:not(:focus-visible),
+.bx-stepper__btn:focus:not(:focus-visible) { outline: none; }
+
+/* =====================================================================
+ * CARD
+ * ===================================================================== */
+.bx-card {
+  background: var(--bx-surface);
+  color: var(--bx-text);
+  border: 2px solid var(--bx-gray);
+  border-radius: var(--bx-radius-lg);
+  box-shadow: var(--bx-shadow);
+  padding: var(--bx-space-5);
+  transition: border-color var(--bx-ease) var(--bx-curve),
+              box-shadow var(--bx-ease) var(--bx-curve),
+              transform var(--bx-ease) var(--bx-curve);
+}
+
+/* =====================================================================
+ * STEPPER  − qtd +  (alvos ≥ 64px)
+ * ===================================================================== */
+.bx-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bx-space-3);
+}
+.bx-stepper__btn {
+  width: var(--bx-touch-lg);
+  height: var(--bx-touch-lg);
+  border: 3px solid var(--bx-text);
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-surface);
+  color: var(--bx-text);
+  font-family: var(--bx-font);
+  font-size: var(--bx-text-xl);
+  font-weight: var(--bx-weight-black);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--bx-ease-fast) var(--bx-curve), background-color var(--bx-ease) var(--bx-curve);
+}
+.bx-stepper__btn:hover { background: var(--bx-yellow-soft); }
+.bx-stepper__btn:active { transform: scale(0.94); }
+.bx-stepper__btn--plus { background: var(--bx-yellow); border-color: var(--bx-yellow-dark); color: var(--bx-on-yellow); }
+.bx-stepper__btn--plus:hover { background: var(--bx-yellow-dark); }
+.bx-stepper__value {
+  min-width: 56px;
+  text-align: center;
+  font-size: var(--bx-text-xl);
+  font-weight: var(--bx-weight-black);
+}
+
+/* =====================================================================
+ * CHIPS (toggle multi-seleção, aria-pressed)
+ * ===================================================================== */
+.bx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bx-space-2);
+  min-height: var(--bx-touch);
+  padding: var(--bx-space-2) var(--bx-space-5);
+  border: 3px solid var(--bx-gray-dark);
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-surface);
+  color: var(--bx-text);
+  font-family: var(--bx-font);
+  font-size: var(--bx-text-base);
+  font-weight: var(--bx-weight-bold);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--bx-ease-fast) var(--bx-curve),
+              background-color var(--bx-ease) var(--bx-curve),
+              border-color var(--bx-ease) var(--bx-curve);
+}
+.bx-chip:active { transform: scale(0.97); }
+.bx-chip[aria-pressed="true"],
+.bx-chip.is-on {
+  background: var(--bx-yellow);
+  border-color: var(--bx-text);
+  color: var(--bx-on-yellow);
+}
+
+/* =====================================================================
+ * PILL (selos de tempo, contadores)
+ * ===================================================================== */
+.bx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bx-space-1);
+  padding: var(--bx-space-1) var(--bx-space-4);
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-gray);
+  color: var(--bx-on-gray);
+  font-size: var(--bx-text-sm);
+  font-weight: var(--bx-weight-extra);
+  white-space: nowrap;
+}
+
+/* =====================================================================
+ * FAIXA DECORATIVA vermelho/amarelo
+ * ===================================================================== */
+.bx-stripe {
+  height: 14px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--bx-yellow) 0,
+    var(--bx-yellow) 18px,
+    var(--bx-red-dark) 18px,
+    var(--bx-red-dark) 36px
+  );
+}
+
+/* =====================================================================
+ * SKELETON com shimmer
+ * ===================================================================== */
+.bx-skeleton {
+  display: block;
+  border-radius: var(--bx-radius-sm);
+  background: linear-gradient(90deg,
+    var(--bx-skeleton-base) 0%,
+    var(--bx-skeleton-shine) 50%,
+    var(--bx-skeleton-base) 100%);
+  background-size: 200% 100%;
+  animation: bx-shimmer 1.4s linear infinite;
+}
+.bx-skeleton--dark {
+  background: linear-gradient(90deg,
+    var(--bx-skeleton-dark-base) 0%,
+    var(--bx-skeleton-dark-shine) 50%,
+    var(--bx-skeleton-dark-base) 100%);
+  background-size: 200% 100%;
+}
+
+/* =====================================================================
+ * ESTADO VAZIO / ERRO
+ * ===================================================================== */
+.bx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bx-space-3);
+  padding: var(--bx-space-7) var(--bx-space-5);
+  text-align: center;
+  color: var(--bx-text);
+  font-size: var(--bx-text-md);
+  font-weight: var(--bx-weight-bold);
+}
+.bx-empty__icon { font-size: var(--bx-text-3xl); line-height: 1; }
+.bx-empty--sm { padding: var(--bx-space-5) var(--bx-space-3); font-size: var(--bx-text-sm); }
+.bx-empty--sm .bx-empty__icon { font-size: var(--bx-text-xl); }
+
+.bx-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bx-space-4);
+  padding: var(--bx-space-4) var(--bx-space-5);
+  border: 3px solid var(--bx-red);
+  border-left-width: 12px;
+  border-radius: var(--bx-radius-sm);
+  background: var(--bx-surface);
+  color: var(--bx-text);
+  font-size: var(--bx-text-base);
+  font-weight: var(--bx-weight-bold);
+}
+.bx-error__icon { font-size: var(--bx-text-xl); line-height: 1; }
+.bx-error__body { flex: 1 1 240px; }
+.bx-error__title { margin: 0; font-weight: var(--bx-weight-extra); }
+.bx-error__detail { margin: var(--bx-space-1) 0 0; font-weight: var(--bx-weight-semibold); color: var(--bx-text-muted); }
+
+/* =====================================================================
+ * CONTAGEM REGRESSIVA (barra)
+ * ===================================================================== */
+.bx-countdown {
+  width: 100%;
+  height: 16px;
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-gray);
+  overflow: hidden;
+}
+.bx-countdown__bar {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-red);
+  transform-origin: left center;
+  animation: bx-countdown var(--bx-countdown-duration) linear forwards;
+}
+
+/* Texto apenas para leitor de tela (caso o Bootstrap .sr-only não exista) */
+.bx-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* =====================================================================
+ * ANIMAÇÕES (keyframes globais, usados pelos widgets)
+ * ===================================================================== */
+@keyframes bx-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes bx-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@keyframes bx-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes bx-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes bx-glow {
+  0%, 100% { box-shadow: none; }
+  50% { box-shadow: var(--bx-glow); }
+}
+@keyframes bx-fade-up {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes bx-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* =====================================================================
+ * MOVIMENTO REDUZIDO – desliga animações/transições decorativas.
+ * A barra de contagem regressiva é mantida (informativa, linear).
+ * ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.bx-countdown__bar),
+  *:not(.bx-countdown__bar)::before,
+  *:not(.bx-countdown__bar)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .bx-skeleton { animation: none !important; }
+}
+</css>
+        <name>Burger Express Theme</name>
+        <sys_class_name>sp_css</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:54:43</sys_created_on>
+        <sys_id>290b8bae30694b7591b5544aa37cd432</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Burger Express Theme</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sp_css_290b8bae30694b7591b5544aa37cd432</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:54:43</sys_updated_on>
+        <turn_off_scss_compilation>true</turn_off_scss_compilation>
+    </sp_css>
+</record_update>

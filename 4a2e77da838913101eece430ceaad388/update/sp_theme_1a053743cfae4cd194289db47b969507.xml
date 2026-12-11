@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_theme">
+    <sp_theme action="INSERT_OR_UPDATE">
+        <css_variables>$brand-primary: #DA291C !default;
+$brand-success: #2E9B4E !default;
+$brand-warning: #FFC72C !default;
+$brand-danger: #DA291C !default;
+$text-color: #27251F !default;
+$body-bg: #FFFBF0 !default;
+$link-color: #A51F14 !default;
+$font-family-sans-serif: 'Nunito', 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif !default;
+$navbar-default-bg: #DA291C !default;
+$navbar-default-border: #A51F14 !default;
+$navbar-default-link-color: #FFFFFF !default;
+$navbar-default-link-hover-color: #FFF4CC !default;
+$navbar-default-brand-color: #FFFFFF !default;
+$navbar-inverse-bg: #DA291C !default;
+$navbar-inverse-link-color: #FFFFFF !default;</css_variables>
+        <footer/>
+        <footer_fixed>false</footer_fixed>
+        <header display_value="Stock Header">bf5ec2f2cb10120000f8d856634c9c0c</header>
+        <icon/>
+        <logo/>
+        <logo_alt_text>Burger Express</logo_alt_text>
+        <matching_now_experience_theme/>
+        <name>Burger Express</name>
+        <navbar_fixed>true</navbar_fixed>
+        <sys_class_name>sp_theme</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:54:44</sys_created_on>
+        <sys_id>1a053743cfae4cd194289db47b969507</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Burger Express</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sp_theme_1a053743cfae4cd194289db47b969507</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:54:44</sys_updated_on>
+        <turn_off_scss_compilation>false</turn_off_scss_compilation>
+    </sp_theme>
+    <sys_translated_text action="delete_multiple" query="documentkey=1a053743cfae4cd194289db47b969507"/>
+</record_update>

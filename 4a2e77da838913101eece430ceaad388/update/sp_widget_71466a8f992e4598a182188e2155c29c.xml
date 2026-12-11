@@ -1,0 +1,990 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function ($scope, $timeout, $interval, $document) {
+    /**
+     * Widget Totem (Burger Express) – client controller
+     *
+     * Telas (c.screen):
+     *   'menu'   – cardápio em cards + barra de carrinho fixa no rodapé
+     *   'review' – revisar pedido: linhas (+/−/Remover), observação e "Confirmar pedido"
+     *   'done'   – senha enorme + contagem regressiva de 10s que volta ao início
+     *
+     * Inatividade: aviso "Ainda está aí?" aos 45s e reset aos 60s (com itens no carrinho).
+     * Envio: c.server.get({action:'place_order', items:[{combo,quantity}], observacao}).
+     * O total da tela é só informativo; o servidor recalcula e sanitiza a observação.
+     */
+    var c = this;
+
+    var RESET_AFTER_DONE_MS = 10000; // tempo exibindo a senha
+    var IDLE_TIMEOUT_MS = 60000; // inatividade antes de limpar o pedido
+    var IDLE_WARNING_MS = 45000; // aviso "Ainda está aí?"
+    var NOTE_MAX = 200; // limite total da observação (mesmo do servidor)
+    var MAX_QTY = 20; // quantidade máxima por combo
+    var ICONS = [']]>🍔<![CDATA[', ']]>🍟<![CDATA[', ']]>🥤<![CDATA[', ']]>🌭<![CDATA[', ']]>🍗<![CDATA[', ']]>🥗<![CDATA['];
+
+    // Opções rápidas de observação (chips multi-seleção)
+    c.chips = ['Sem cebola', 'Sem picles', 'Sem molho', 'Molho à parte', 'Sem gelo'];
+
+    c.screen = 'menu';
+    c.cart = {}; // { comboSysId: quantidade }
+    c.lines = []; // linhas do carrinho na ordem do cardápio (cache p/ ng-repeat)
+    c.count = 0;
+    c.total = 0;
+    c.note = { chips: {}, text: '' };
+    c.saving = false;
+    c.error = false;
+    c.errorDetail = '';
+    c.result = null;
+    c.countdown = 0;
+    c.idleWarning = false;
+    c.idleSecondsLeft = 0;
+    c.booted = false;
+
+    var lastInteraction = Date.now();
+    var doneTimer = null;
+    var countdownTimer = null;
+
+    // Skeleton até o primeiro ciclo de renderização (ou enquanto não há cardápio)
+    $timeout(function () {
+        c.booted = true;
+    }, 0);
+    c.isLoading = function () {
+        return !c.booted || !angular.isArray(c.data.combos);
+    };
+
+    /* ---------------- Formatação ---------------- */
+
+    // Preço em pt-BR: R$ 1.234,90
+    c.money = function (value) {
+        var parts = (Number(value) || 0).toFixed(2).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return 'R$ ' + parts[0] + ',' + parts[1];
+    };
+
+    c.iconFor = function (index) {
+        return ICONS[index % ICONS.length];
+    };
+
+    /* ---------------- Carrinho ---------------- */
+
+    // Recalcula linhas/contagem/total (evita criar arrays novos a cada digest)
+    function recalc() {
+        var lines = [];
+        var count = 0;
+        var total = 0;
+        angular.forEach(c.data.combos || [], function (combo) {
+            var q = c.cart[combo.sys_id];
+            if (q) {
+                lines.push({ combo: combo, quantity: q });
+                count += q;
+                total += q * (Number(combo.price) || 0);
+            }
+        });
+        c.lines = lines;
+        c.count = count;
+        c.total = total;
+    }
+
+    c.qty = function (combo) {
+        return c.cart[combo.sys_id] || 0;
+    };
+
+    c.add = function (combo) {
+        var q = c.qty(combo);
+        if (q < MAX_QTY) c.cart[combo.sys_id] = q + 1;
+        c.error = false;
+        recalc();
+    };
+
+    c.decrease = function (combo) {
+        var q = c.qty(combo);
+        if (q <= 1) delete c.cart[combo.sys_id];
+        else c.cart[combo.sys_id] = q - 1;
+        recalc();
+    };
+
+    c.remove = function (combo) {
+        delete c.cart[combo.sys_id];
+        recalc();
+    };
+
+    /* ---------------- Navegação ---------------- */
+
+    c.openReview = function () {
+        if (!c.count) return;
+        c.screen = 'review';
+        c.error = false;
+        scrollTop();
+    };
+
+    c.backToMenu = function () {
+        c.screen = 'menu';
+        scrollTop();
+    };
+
+    function scrollTop() {
+        $timeout(function () {
+            if (window.scrollTo) window.scrollTo(0, 0);
+        }, 0);
+    }
+
+    /* ---------------- Observação ---------------- */
+
+    // Chips marcados, na ordem da lista, unidos por ", "
+    c.chipsText = function () {
+        var selected = [];
+        angular.forEach(c.chips, function (chip) {
+            if (c.note.chips[chip]) selected.push(chip);
+        });
+        return selected.join(', ');
+    };
+
+    // Limite do texto livre = 200 − (chips + separador ", ")
+    c.freeLimit = function () {
+        var chipsLen = c.chipsText().length;
+        return Math.max(0, NOTE_MAX - chipsLen - (chipsLen ? 2 : 0));
+    };
+
+    // Observação final enviada: chips + texto livre, cortada em 200
+    c.observacao = function () {
+        var parts = [];
+        var chips = c.chipsText();
+        var free = (c.note.text || '').replace(/\s+/g, ' ').trim();
+        if (chips) parts.push(chips);
+        if (free) parts.push(free);
+        return parts.join(', ').substring(0, NOTE_MAX);
+    };
+
+    // Mantém o texto livre dentro do espaço restante
+    function clampFreeText() {
+        var limit = c.freeLimit();
+        if (c.note.text && c.note.text.length > limit) c.note.text = c.note.text.substring(0, limit);
+    }
+
+    c.toggleChip = function (chip) {
+        c.note.chips[chip] = !c.note.chips[chip];
+        clampFreeText();
+    };
+
+    c.onNoteChange = function () {
+        clampFreeText();
+    };
+
+    /* ---------------- Confirmação ---------------- */
+
+    c.confirm = function () {
+        if (c.saving || !c.count) return;
+        c.saving = true;
+        c.error = false;
+        c.errorDetail = '';
+        var items = c.lines.map(function (l) {
+            return { combo: l.combo.sys_id, quantity: l.quantity };
+        });
+        c.server
+            .get({ action: 'place_order', items: items, observacao: c.observacao() })
+            .then(function (response) {
+                var r = response.data.result;
+                if (r && r.success) {
+                    c.result = r;
+                    c.screen = 'done';
+                    c.idleWarning = false;
+                    startDoneCountdown();
+                    scrollTop();
+                } else {
+                    c.error = true;
+                    c.errorDetail = (r && r.message) || '';
+                }
+            })
+            .catch(function () {
+                c.error = true;
+                c.errorDetail = 'Verifique a conexão do totem.';
+            })
+            .finally(function () {
+                c.saving = false;
+            });
+    };
+
+    function startDoneCountdown() {
+        c.countdown = Math.round(RESET_AFTER_DONE_MS / 1000);
+        countdownTimer = $interval(function () {
+            c.countdown = Math.max(0, c.countdown - 1);
+        }, 1000);
+        doneTimer = $timeout(c.restart, RESET_AFTER_DONE_MS);
+    }
+
+    // Volta à tela inicial limpando tudo
+    c.restart = function () {
+        if (doneTimer) $timeout.cancel(doneTimer);
+        if (countdownTimer) $interval.cancel(countdownTimer);
+        doneTimer = countdownTimer = null;
+        c.screen = 'menu';
+        c.cart = {};
+        c.note = { chips: {}, text: '' };
+        c.result = null;
+        c.error = false;
+        c.errorDetail = '';
+        c.idleWarning = false;
+        lastInteraction = Date.now();
+        recalc();
+        scrollTop();
+    };
+
+    /* ---------------- Inatividade ---------------- */
+
+    // Qualquer toque/tecla conta como interação – exceto enquanto o aviso está
+    // aberto: aí só o botão "Continuar" fecha (evita toque "vazar" para trás do modal).
+    function touch() {
+        if (c.idleWarning) return;
+        lastInteraction = Date.now();
+    }
+    var events = 'touchstart mousedown keydown';
+    $document.on(events, touch);
+
+    c.stillHere = function () {
+        lastInteraction = Date.now();
+        c.idleWarning = false;
+    };
+
+    var idleChecker = $interval(function () {
+        var active = (c.screen === 'menu' || c.screen === 'review') && c.count > 0 && !c.saving;
+        if (!active) {
+            c.idleWarning = false;
+            return;
+        }
+        var idle = Date.now() - lastInteraction;
+        var wasWarning = c.idleWarning;
+        c.idleWarning = idle >= IDLE_WARNING_MS;
+        c.idleSecondsLeft = Math.max(0, Math.ceil((IDLE_TIMEOUT_MS - idle) / 1000));
+        if (c.idleWarning && !wasWarning) {
+            // Move o foco para o botão "Continuar" (acessibilidade)
+            $timeout(function () {
+                var btn = document.getElementById('bx-idle-continue');
+                if (btn) btn.focus();
+            }, 50);
+        }
+        if (idle >= IDLE_TIMEOUT_MS) c.restart();
+    }, 1000);
+
+    recalc();
+
+    $scope.$on('$destroy', function () {
+        $document.off(events, touch);
+        $interval.cancel(idleChecker);
+        if (doneTimer) $timeout.cancel(doneTimer);
+        if (countdownTimer) $interval.cancel(countdownTimer);
+    });
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>/* =====================================================================
+ * Widget Totem – layout (retrato 1080x1920, responsivo, touch)
+ * Cores/raios/sombras/fontes: SOMENTE var(--bx-*) do tema Burger Express.
+ * Botões, chips, stepper, skeleton, vazio e erro vêm das classes .bx-* do tema.
+ * ===================================================================== */
+
+.totem {
+  font-family: var(--bx-font);
+  font-size: var(--bx-text-base);
+  line-height: var(--bx-line);
+  color: var(--bx-text);
+  min-height: 80vh;
+  padding: 0 var(--bx-space-2) var(--bx-space-6);
+  user-select: none;
+}
+
+/* Espaço para a barra fixa do carrinho não cobrir o último card */
+.totem--with-cartbar { padding-bottom: 200px; }
+
+/* Entrada suave das telas. Não animar o &lt;section&gt; do cardápio inteiro:
+   transform no ancestral quebraria o position:fixed da barra do carrinho. */
+.totem-intro,
+.combo-grid,
+.review,
+.done { animation: bx-fade-up var(--bx-ease-slow) var(--bx-curve); }
+
+.totem-intro {
+  text-align: center;
+  margin: var(--bx-space-2) 0 var(--bx-space-6);
+}
+
+.totem-title {
+  margin: 0;
+  font-size: var(--bx-text-2xl);
+  font-weight: var(--bx-weight-black);
+  color: var(--bx-text);
+}
+
+.totem-lead {
+  margin: var(--bx-space-2) 0 0;
+  font-size: var(--bx-text-md);
+  font-weight: var(--bx-weight-semibold);
+  color: var(--bx-text-muted);
+}
+
+/* ---------------- Grid de combos ---------------- */
+.combo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: var(--bx-space-5);
+  @media (max-width: 899px) { grid-template-columns: 1fr; }
+}
+
+/* Elemento da diretiva ocupa a célula inteira */
+.combo-grid &gt; bx-combo-card { display: flex; }
+
+.combo-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 420px;
+  padding: var(--bx-space-6);
+  text-align: center;
+
+  &amp;.is-in-cart {
+    border-color: var(--bx-yellow);
+    box-shadow: var(--bx-shadow-lg);
+  }
+}
+
+.combo-card__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 140px;
+  height: 140px;
+  margin: 0 auto var(--bx-space-4);
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-yellow-soft);
+  font-size: 80px;
+  line-height: 1;
+}
+
+.combo-card__name {
+  margin: 0 0 var(--bx-space-2);
+  font-size: var(--bx-text-xl);
+  font-weight: var(--bx-weight-black);
+  color: var(--bx-text);
+}
+
+.combo-card__desc {
+  flex: 1 1 auto;
+  margin: 0 0 var(--bx-space-4);
+  font-size: var(--bx-text-base);
+  color: var(--bx-text-muted);
+}
+
+.combo-card__price {
+  margin: 0 0 var(--bx-space-5);
+  font-size: var(--bx-text-2xl);
+  font-weight: var(--bx-weight-black);
+  color: var(--bx-red-dark);
+}
+
+.combo-card__actions {
+  display: flex;
+  justify-content: center;
+  min-height: var(--bx-touch-lg);
+}
+
+.combo-card__stepper { justify-content: center; }
+
+/* Skeleton do card */
+.combo-skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bx-space-4);
+  min-height: 420px;
+  padding: var(--bx-space-6);
+}
+.combo-skeleton__art { width: 140px; height: 140px; border-radius: var(--bx-radius-pill); }
+.combo-skeleton__line { width: 80%; height: 22px; }
+.combo-skeleton__line--title { width: 60%; height: 36px; }
+.combo-skeleton__line--short { width: 40%; height: 40px; }
+.combo-skeleton__btn { width: 100%; height: var(--bx-touch); margin-top: auto; }
+
+/* ---------------- Barra fixa do carrinho ---------------- */
+.cartbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1030;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bx-space-4);
+  padding: var(--bx-space-4) var(--bx-space-6);
+  background: var(--bx-surface);
+  border-top: 6px solid var(--bx-yellow);
+  box-shadow: var(--bx-shadow-up);
+}
+
+.cartbar__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--bx-space-5);
+}
+
+.cartbar__count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bx-space-2);
+  font-size: var(--bx-text-md);
+  font-weight: var(--bx-weight-bold);
+}
+
+.cartbar__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 var(--bx-space-2);
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-yellow);
+  color: var(--bx-on-yellow);
+  font-size: var(--bx-text-md);
+  font-weight: var(--bx-weight-black);
+}
+
+.cartbar__total {
+  font-size: var(--bx-text-xl);
+  font-weight: var(--bx-weight-black);
+}
+
+.cartbar__actions {
+  display: flex;
+  gap: var(--bx-space-3);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 899px) {
+  .cartbar { padding: var(--bx-space-3) var(--bx-space-4); }
+  .cartbar__actions,
+  .cartbar__finish { flex: 1 1 100%; }
+}
+
+/* ---------------- Revisar pedido ---------------- */
+.review__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bx-space-5);
+  margin: var(--bx-space-2) 0 var(--bx-space-5);
+}
+
+.review__lines {
+  list-style: none;
+  margin: 0 0 var(--bx-space-5);
+  padding: var(--bx-space-2) var(--bx-space-5);
+}
+
+.review-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bx-space-4);
+  padding: var(--bx-space-4) 0;
+  border-bottom: 2px dashed var(--bx-gray);
+
+  &amp;:last-child { border-bottom: 0; }
+}
+
+.review-line__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.review-line__name {
+  font-size: var(--bx-text-lg);
+  font-weight: var(--bx-weight-extra);
+}
+
+.review-line__unit {
+  font-size: var(--bx-text-sm);
+  color: var(--bx-text-muted);
+}
+
+.review-line__total {
+  min-width: 150px;
+  text-align: right;
+  font-size: var(--bx-text-lg);
+  font-weight: var(--bx-weight-black);
+}
+
+.review-line__remove { min-height: var(--bx-touch); }
+
+.section-title {
+  margin: 0 0 var(--bx-space-2);
+  font-size: var(--bx-text-lg);
+  font-weight: var(--bx-weight-black);
+}
+
+.section-title__hint {
+  font-size: var(--bx-text-sm);
+  font-weight: var(--bx-weight-semibold);
+  color: var(--bx-text-muted);
+}
+
+/* ---------------- Observação ---------------- */
+.note { margin-bottom: var(--bx-space-5); }
+
+.note__help {
+  margin: 0 0 var(--bx-space-4);
+  font-size: var(--bx-text-sm);
+  color: var(--bx-text-muted);
+}
+
+.note__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bx-space-3);
+  margin-bottom: var(--bx-space-5);
+}
+
+.note__label {
+  display: block;
+  margin-bottom: var(--bx-space-2);
+  font-size: var(--bx-text-base);
+  font-weight: var(--bx-weight-extra);
+}
+
+.note__text {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: var(--bx-space-3) var(--bx-space-4);
+  border: 3px solid var(--bx-gray-dark);
+  border-radius: var(--bx-radius-sm);
+  background: var(--bx-surface);
+  color: var(--bx-text);
+  font-family: var(--bx-font);
+  font-size: var(--bx-text-base);
+  resize: vertical;
+  user-select: text;
+  transition: border-color var(--bx-ease) var(--bx-curve);
+
+  &amp;:focus { border-color: var(--bx-text); outline: none; }
+}
+
+.note__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bx-space-2);
+  margin-top: var(--bx-space-2);
+  font-size: var(--bx-text-sm);
+}
+
+.note__rule { color: var(--bx-text-muted); }
+
+.note__counter {
+  font-weight: var(--bx-weight-extra);
+  &amp;.is-near { color: var(--bx-red-dark); }
+}
+
+/* ---------------- Resumo / confirmação ---------------- */
+.review__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bx-space-4);
+}
+
+.review__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--bx-text-lg);
+  font-weight: var(--bx-weight-bold);
+
+  strong {
+    font-size: var(--bx-text-2xl);
+    font-weight: var(--bx-weight-black);
+  }
+}
+
+.review__confirm { min-height: 104px; font-size: var(--bx-text-xl); }
+
+/* ---------------- Tela da senha ---------------- */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--bx-space-3);
+  padding-top: 4vh;
+}
+
+/* Check animado: círculo + traço desenhados com stroke-dashoffset */
+.done__check {
+  width: 160px;
+  height: 160px;
+}
+.done__check-circle {
+  fill: none;
+  stroke: var(--bx-green);
+  stroke-width: 8;
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  animation: bx-draw 600ms var(--bx-curve) forwards;
+}
+.done__check-tick {
+  fill: none;
+  stroke: var(--bx-green);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 90;
+  stroke-dashoffset: 90;
+  animation: bx-draw 400ms var(--bx-curve) 500ms forwards;
+}
+
+.done__title {
+  margin: 0;
+  font-size: var(--bx-text-2xl);
+  font-weight: var(--bx-weight-black);
+}
+
+.done__label {
+  margin: var(--bx-space-4) 0 0;
+  font-size: var(--bx-text-xl);
+  font-weight: var(--bx-weight-bold);
+}
+
+.done__code {
+  margin: 0;
+  padding: var(--bx-space-4) var(--bx-space-7);
+  border-radius: var(--bx-radius-lg);
+  background: var(--bx-yellow);
+  color: var(--bx-on-yellow);
+  font-size: var(--bx-text-hero);
+  font-weight: var(--bx-weight-black);
+  line-height: 1;
+  letter-spacing: 4px;
+  box-shadow: var(--bx-shadow-lg);
+  animation: bx-pop 500ms var(--bx-curve);
+}
+
+.done__msg {
+  margin: var(--bx-space-4) 0 0;
+  font-size: var(--bx-text-lg);
+  font-weight: var(--bx-weight-bold);
+}
+
+.done__total {
+  margin: 0;
+  font-size: var(--bx-text-md);
+}
+
+.done__countdown {
+  width: 100%;
+  max-width: 640px;
+  margin: var(--bx-space-5) 0 var(--bx-space-3);
+}
+
+.done__hint {
+  margin: var(--bx-space-2) 0 0;
+  font-size: var(--bx-text-sm);
+  color: var(--bx-text-muted);
+}
+
+/* ---------------- Aviso de inatividade ---------------- */
+.idle {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--bx-space-5);
+  background: var(--bx-overlay);
+}
+
+.idle__dialog {
+  width: 100%;
+  max-width: 640px;
+  padding: var(--bx-space-7) var(--bx-space-6);
+  text-align: center;
+  box-shadow: var(--bx-shadow-lg);
+  animation: bx-pop var(--bx-ease-slow) var(--bx-curve);
+}
+
+.idle__icon { font-size: var(--bx-text-3xl); line-height: 1; }
+
+.idle__title {
+  margin: var(--bx-space-3) 0;
+  font-size: var(--bx-text-2xl);
+  font-weight: var(--bx-weight-black);
+}
+
+.idle__desc {
+  margin: 0 0 var(--bx-space-6);
+  font-size: var(--bx-text-md);
+}
+</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description>Cardápio de combos, carrinho e confirmação com exibição da senha.</description>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2347852_totem_0_totem_order</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>Totem - Autoatendimento</name>
+        <option_schema/>
+        <public>true</public>
+        <roles/>
+        <script><![CDATA[/**
+ * Widget Totem – server script
+ * Roda como o usuário da sessão (guest no totem). Não há ACL para guest:
+ * todo acesso passa pelo OrderService, que só aceita combos + quantidades.
+ */
+(function () {
+    var svc = new x_2347852_totem_0.OrderService();
+
+    // Cardápio (somente combos ativos, na ordem de exibição)
+    data.combos = svc.getActiveCombos();
+
+    // Confirmação do pedido
+    if (input && input.action === 'place_order') {
+        // Repassa SOMENTE combo + quantidade. Preço/total da tela são ignorados.
+        var items = [];
+        var raw = input.items || [];
+        for (var i = 0; i < raw.length && i < 50; i++) {
+            items.push({ combo: raw[i] && raw[i].combo, quantity: raw[i] && raw[i].quantity });
+        }
+        // Observação opcional: texto não confiável, sanitizado no OrderService (máx. 200)
+        var note = typeof input.observacao === 'string' ? input.observacao : '';
+        var result = svc.createOrder(items, note);
+        data.result = {
+            success: result.success,
+            ticket_code: result.ticket_code || '',
+            total: result.total || 0,
+            message: result.message || '',
+        };
+    }
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:49</sys_created_on>
+        <sys_id>71466a8f992e4598a182188e2155c29c</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Totem - Autoatendimento</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sp_widget_71466a8f992e4598a182188e2155c29c</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:49</sys_updated_on>
+        <template><![CDATA[<!-- Widget Totem (Burger Express): cardápio -> revisar pedido -> senha -->
+<div class="totem" ng-class="{'totem--with-cartbar': c.screen === 'menu'}">
+
+  <!-- ===================== CARDÁPIO ===================== -->
+  <section class="totem-screen" ng-if="c.screen === 'menu'" aria-labelledby="totem-menu-title">
+    <div class="totem-intro">
+      <h1 id="totem-menu-title" class="totem-title">Monte seu pedido</h1>
+      <p class="totem-lead">Toque em um combo para adicionar. É rapidinho!</p>
+    </div>
+
+    <!-- Carregando: skeleton dos cards -->
+    <div class="combo-grid" ng-if="c.isLoading()" aria-busy="true">
+      <span class="sr-only" role="status">Carregando cardápio…</span>
+      <div class="bx-card combo-skeleton" ng-repeat="n in [1, 2, 3, 4] track by $index" aria-hidden="true">
+        <span class="bx-skeleton combo-skeleton__art"></span>
+        <span class="bx-skeleton combo-skeleton__line combo-skeleton__line--title"></span>
+        <span class="bx-skeleton combo-skeleton__line"></span>
+        <span class="bx-skeleton combo-skeleton__line combo-skeleton__line--short"></span>
+        <span class="bx-skeleton combo-skeleton__btn"></span>
+      </div>
+    </div>
+
+    <!-- Vazio -->
+    <div class="bx-empty" role="status" ng-if="!c.isLoading() && !c.data.combos.length">
+      <span class="bx-empty__icon" aria-hidden="true">]]>🍔<![CDATA[</span>
+      <p>Nenhum combo disponível agora. Volte em instantes!</p>
+    </div>
+
+    <!-- Cards (diretiva reutilizável bxComboCard) -->
+    <div class="combo-grid" ng-if="!c.isLoading() && c.data.combos.length" role="list" aria-label="Combos">
+      <bx-combo-card role="listitem"
+                     ng-repeat="combo in c.data.combos track by combo.sys_id"
+                     combo="combo"
+                     qty="c.qty(combo)"
+                     icon="{{c.iconFor($index)}}"
+                     price="{{c.money(combo.price)}}"
+                     on-add="c.add(combo)"
+                     on-decrease="c.decrease(combo)"></bx-combo-card>
+    </div>
+
+    <!-- Barra do carrinho fixa no rodapé -->
+    <div class="cartbar" role="region" aria-label="Resumo do carrinho">
+      <div class="cartbar__summary" aria-live="polite">
+        <span class="cartbar__count">
+          <span class="cartbar__badge">{{c.count}}</span>
+          {{c.count === 1 ? 'item' : 'itens'}}
+        </span>
+        <span class="cartbar__total"><span class="sr-only">Total: </span>{{c.money(c.total)}}</span>
+      </div>
+      <div class="cartbar__actions">
+        <button type="button" class="bx-btn bx-btn--neutral bx-btn--lg"
+                ng-disabled="!c.count" ng-click="c.openReview()">
+          Ver carrinho
+        </button>
+        <button type="button" class="bx-btn bx-btn--primary bx-btn--xl cartbar__finish"
+                ng-disabled="!c.count" ng-click="c.openReview()">
+          Finalizar pedido <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REVISAR PEDIDO ===================== -->
+  <section class="totem-screen review" ng-if="c.screen === 'review'" aria-labelledby="totem-review-title">
+    <div class="review__head">
+      <button type="button" class="bx-btn bx-btn--neutral bx-btn--lg" ng-click="c.backToMenu()">
+        <span aria-hidden="true">←</span> Voltar ao cardápio
+      </button>
+      <h1 id="totem-review-title" class="totem-title">Revisar pedido</h1>
+    </div>
+
+    <!-- Carrinho vazio (ex.: removeu todos os itens) -->
+    <div class="bx-empty" role="status" ng-if="!c.count">
+      <span class="bx-empty__icon" aria-hidden="true">]]>🛒<![CDATA[</span>
+      <p>Seu carrinho está vazio. Que tal escolher um combo?</p>
+      <button type="button" class="bx-btn bx-btn--primary bx-btn--xl" ng-click="c.backToMenu()">Ver cardápio</button>
+    </div>
+
+    <!-- Linhas do pedido -->
+    <ul class="bx-card review__lines" ng-if="c.count" aria-label="Itens do pedido">
+      <li class="review-line" ng-repeat="line in c.lines track by line.combo.sys_id">
+        <div class="review-line__info">
+          <span class="review-line__name">{{line.combo.name}}</span>
+          <span class="review-line__unit">{{c.money(line.combo.price)}} cada</span>
+        </div>
+        <div class="bx-stepper" role="group" aria-label="Quantidade de {{line.combo.name}}">
+          <button type="button" class="bx-stepper__btn" ng-click="c.decrease(line.combo)"
+                  aria-label="Diminuir quantidade de {{line.combo.name}}">&minus;</button>
+          <span class="bx-stepper__value" aria-live="polite">{{line.quantity}}</span>
+          <button type="button" class="bx-stepper__btn bx-stepper__btn--plus" ng-click="c.add(line.combo)"
+                  aria-label="Aumentar quantidade de {{line.combo.name}}">+</button>
+        </div>
+        <span class="review-line__total">{{c.money(line.quantity * line.combo.price)}}</span>
+        <button type="button" class="bx-btn bx-btn--ghost review-line__remove" ng-click="c.remove(line.combo)"
+                aria-label="Remover {{line.combo.name}} do pedido">
+          Remover
+        </button>
+      </li>
+    </ul>
+
+    <!-- Observação: chips (multi-seleção) + texto livre -->
+    <section class="bx-card note" ng-if="c.count" aria-labelledby="totem-note-title">
+      <h2 id="totem-note-title" class="section-title">
+        <span aria-hidden="true">]]>📝<![CDATA[</span> Observação <span class="section-title__hint">(opcional)</span>
+      </h2>
+      <p id="totem-note-help" class="note__help">Toque para marcar. Você pode escolher mais de uma opção.</p>
+      <div class="note__chips" role="group" aria-labelledby="totem-note-title" aria-describedby="totem-note-help">
+        <button type="button" class="bx-chip"
+                ng-repeat="chip in c.chips track by $index"
+                ng-class="{'is-on': c.note.chips[chip]}"
+                aria-pressed="{{c.note.chips[chip] ? 'true' : 'false'}}"
+                ng-click="c.toggleChip(chip)">
+          <span class="bx-chip__mark" aria-hidden="true">{{c.note.chips[chip] ? '✓' : '+'}}</span>
+          {{chip}}
+        </button>
+      </div>
+
+      <label for="totem-note-text" class="note__label">Outra observação</label>
+      <textarea id="totem-note-text" class="bx-field note__text" rows="3" maxlength="200"
+                ng-model="c.note.text" ng-change="c.onNoteChange()" ng-trim="false"
+                placeholder="Ex.: ponto da carne, alergias, sem sal…"
+                aria-describedby="totem-note-counter totem-note-rule"></textarea>
+      <div class="note__meta">
+        <span id="totem-note-rule" class="note__rule">O limite de 200 caracteres inclui as opções marcadas.</span>
+        <span id="totem-note-counter" class="note__counter"
+              ng-class="{'is-near': c.observacao().length >= 180}">
+          {{c.observacao().length}}/200
+        </span>
+      </div>
+    </section>
+
+    <!-- Resumo + confirmação -->
+    <div class="bx-card review__summary" ng-if="c.count">
+      <div class="review__total">
+        <span>Total</span>
+        <strong>{{c.money(c.total)}}</strong>
+      </div>
+
+      <div class="bx-error" role="alert" ng-if="c.error">
+        <span class="bx-error__icon" aria-hidden="true">]]>😕<![CDATA[</span>
+        <div class="bx-error__body">
+          <p class="bx-error__title">Ops! Não conseguimos enviar seu pedido. Tente novamente.</p>
+          <p class="bx-error__detail" ng-if="c.errorDetail">{{c.errorDetail}}</p>
+        </div>
+        <button type="button" class="bx-btn bx-btn--accent bx-btn--lg" ng-click="c.confirm()" ng-disabled="c.saving">
+          Tentar de novo
+        </button>
+      </div>
+
+      <button type="button" class="bx-btn bx-btn--primary bx-btn--xl bx-btn--block review__confirm"
+              ng-click="c.confirm()" ng-disabled="c.saving || !c.count" aria-busy="{{c.saving ? 'true' : 'false'}}">
+        <span ng-if="!c.saving">Confirmar pedido</span>
+        <span ng-if="c.saving">Enviando seu pedido…</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== SENHA ===================== -->
+  <section class="totem-screen done" ng-if="c.screen === 'done'" aria-labelledby="totem-done-title">
+    <svg class="done__check" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <circle class="done__check-circle" cx="60" cy="60" r="54"></circle>
+      <path class="done__check-tick" d="M34 62 L52 80 L88 42"></path>
+    </svg>
+
+    <div role="status" aria-live="assertive">
+      <p id="totem-done-title" class="done__title">Pedido recebido!</p>
+      <p class="done__label">Sua senha</p>
+      <p class="done__code">{{c.result.ticket_code}}</p>
+    </div>
+    <p class="done__msg">Acompanhe sua senha no painel.</p>
+    <p class="done__total">Total: <strong>{{c.money(c.result.total)}}</strong></p>
+
+    <div class="done__countdown">
+      <div class="bx-countdown" aria-hidden="true"><div class="bx-countdown__bar"></div></div>
+      <p class="done__hint">Voltando ao início em {{c.countdown}}s</p>
+    </div>
+
+    <button type="button" class="bx-btn bx-btn--primary bx-btn--xl" ng-click="c.restart()">Novo pedido</button>
+  </section>
+
+  <!-- ===================== AVISO DE INATIVIDADE ===================== -->
+  <div class="idle" ng-if="c.idleWarning">
+    <div class="bx-card idle__dialog" role="alertdialog" aria-modal="true"
+         aria-labelledby="totem-idle-title" aria-describedby="totem-idle-desc">
+      <span class="idle__icon" aria-hidden="true">⏰</span>
+      <h2 id="totem-idle-title" class="idle__title">Ainda está aí?</h2>
+      <p id="totem-idle-desc" class="idle__desc">
+        Seu pedido será cancelado em <strong>{{c.idleSecondsLeft}}s</strong> se não houver interação.
+      </p>
+      <button id="bx-idle-continue" type="button" class="bx-btn bx-btn--primary bx-btn--xl bx-btn--block"
+              ng-click="c.stillHere()">
+        Continuar meu pedido
+      </button>
+    </div>
+  </div>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>
