@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_fix">
+    <sys_script_fix action="INSERT_OR_UPDATE">
+        <before>false</before>
+        <description>Cria os combos Chicken Burger e Burger Bacon caso ainda não existam (não altera preços já ajustados).</description>
+        <name>Totem - carga inicial de combos</name>
+        <record_for_rollback>true</record_for_rollback>
+        <script><![CDATA[/**
+ * Fix Script: Totem - carga inicial de combos
+ *
+ * Cria os 2 combos iniciais caso ainda não existam (idempotente: busca pelo nome).
+ * Não altera preços de combos que já existem – ajuste-os pela lista de Combos.
+ */
+(function seedCombos() {
+    var COMBOS = [
+        {
+            name: 'Combo Chicken Burger',
+            description: 'Chicken Burger + refrigerante 500ml + batata média',
+            price: 32.9,
+            display_order: 10,
+        },
+        {
+            name: 'Combo Burger Bacon',
+            description: 'Burger Bacon + suco 500ml + batata grande',
+            price: 39.9,
+            display_order: 20,
+        },
+    ];
+
+    for (var i = 0; i < COMBOS.length; i++) {
+        var c = COMBOS[i];
+        var gr = new GlideRecord('x_2347852_totem_0_combo');
+        if (gr.get('name', c.name)) {
+            gs.info('[Totem] Combo já existe: ' + c.name);
+            continue;
+        }
+        gr.initialize();
+        gr.setValue('name', c.name);
+        gr.setValue('description', c.description);
+        gr.setValue('price', c.price);
+        gr.setValue('active', true);
+        gr.setValue('display_order', c.display_order);
+        gr.insert();
+        gs.info('[Totem] Combo criado: ' + c.name);
+    }
+})();
+]]></script>
+        <sys_class_name>sys_script_fix</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:57:16</sys_created_on>
+        <sys_id>fd8b5ebb0c3c4b70a015b8aae08a2ccb</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Totem - carga inicial de combos</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sys_script_fix_fd8b5ebb0c3c4b70a015b8aae08a2ccb</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:57:16</sys_updated_on>
+        <unloadable>false</unloadable>
+    </sys_script_fix>
+</record_update>
