@@ -1,0 +1,482 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_include">
+    <sys_script_include action="INSERT_OR_UPDATE">
+        <access>package_private</access>
+        <active>true</active>
+        <api_name>x_2347852_totem_0.OrderService</api_name>
+        <caller_access/>
+        <client_callable>false</client_callable>
+        <description>Regras do Totem Fast Food: criação de pedido (somente combos + quantidades), senha, total, transições de status, painel e cozinha.</description>
+        <mobile_callable>false</mobile_callable>
+        <name>OrderService</name>
+        <sandbox_callable>false</sandbox_callable>
+        <script><![CDATA[/**
+ * OrderService – regras centrais do Totem Fast Food.
+ *
+ * Toda a lógica de pedido fica aqui para ser reutilizada por:
+ *   - Business Rules (senha, state inicial, timestamps, transições, total)
+ *   - Widgets do Service Portal (totem, painel, cozinha)
+ *   - Scripted REST API "totem"
+ *   - Fix Script de dados de teste
+ *
+ * Observação de segurança: GlideRecord ignora ACLs. Por isso os métodos
+ * públicos (createOrder, getBoard, getActiveCombos) só aceitam/retornam o
+ * mínimo necessário, e updateState exige a role atendente explicitamente.
+ */
+var OrderService = Class.create();
+
+/* ---------- Constantes ---------- */
+OrderService.TABLE_ORDER = 'x_2347852_totem_0_order';
+OrderService.TABLE_ITEM = 'x_2347852_totem_0_order_item';
+OrderService.TABLE_COMBO = 'x_2347852_totem_0_combo';
+OrderService.ROLE_ATTENDANT = 'x_2347852_totem_0.atendente';
+
+// Valores do campo state (Pedido)
+OrderService.STATE = {
+    WAITING: '1', // Aguardando
+    PREPARING: '2', // Preparando
+    READY: '3', // Pronto
+    DELIVERED: '4', // Entregue
+    CANCELLED: '5', // Cancelado
+};
+
+// States finais: não é permitido sair deles
+OrderService.FINAL_STATES = ['4', '5'];
+// States "ativos" exibidos no painel e na cozinha
+OrderService.ACTIVE_STATES = '1,2,3';
+
+// Limites de sanidade para pedidos vindos do totem (entrada pública)
+OrderService.MAX_LINES = 20;
+OrderService.MAX_QTY_PER_LINE = 20;
+// Tamanho máximo da observação do pedido
+OrderService.MAX_NOTE = 200;
+
+OrderService.prototype = {
+    initialize: function () {},
+
+    /* =====================================================================
+     * CATÁLOGO
+     * ===================================================================== */
+
+    /**
+     * Lista combos ativos na ordem de exibição.
+     * @returns {Array<{sys_id, name, description, price}>}
+     */
+    getActiveCombos: function () {
+        var list = [];
+        var gr = new GlideRecord(OrderService.TABLE_COMBO);
+        gr.addQuery('active', true);
+        gr.orderBy('display_order');
+        gr.orderBy('name');
+        gr.setLimit(50);
+        gr.query();
+        while (gr.next()) {
+            list.push({
+                sys_id: gr.getUniqueValue(),
+                name: gr.getValue('name'),
+                description: gr.getValue('description') || '',
+                price: parseFloat(gr.getValue('price')) || 0,
+            });
+        }
+        return list;
+    },
+
+    /* =====================================================================
+     * CRIAÇÃO DE PEDIDO (entrada pública – totem / REST)
+     * ===================================================================== */
+
+    /**
+     * Cria um pedido a partir de uma lista de combos + quantidades.
+     * Qualquer outro dado enviado pelo cliente (preço, total, state...) é ignorado.
+     *
+     * @param {Array<{combo: string, quantity: number}>} items
+     * @returns {{success: boolean, ticket_code?: string, number?: string, total?: number, message?: string}}
+     */
+    createOrder: function (items, observacao) {
+        var lines = this._sanitizeItems(items);
+        if (!lines.success) return lines;
+
+        // 1) Cabeçalho do pedido – senha/state/total são definidos pela BR "before insert"
+        var order = new GlideRecord(OrderService.TABLE_ORDER);
+        order.initialize();
+        order.setValue('short_description', 'Pedido do totem');
+        // Observação: texto NÃO confiável -> sanitizado aqui e novamente pela BR
+        var note = this.sanitizeNote(observacao);
+        if (note) order.setValue('observacao', note);
+        // Hook futuro de pagamento: aqui entraria a integração antes de confirmar.
+        var orderId = order.insert();
+        if (!orderId) {
+            return { success: false, message: 'Não foi possível registrar o pedido.' };
+        }
+
+        // 2) Itens – unit_price é copiado do combo pela BR do item
+        for (var i = 0; i < lines.items.length; i++) {
+            var item = new GlideRecord(OrderService.TABLE_ITEM);
+            item.initialize();
+            item.setValue('order', orderId);
+            item.setValue('combo', lines.items[i].combo);
+            item.setValue('quantity', lines.items[i].quantity);
+            item.insert();
+        }
+
+        // 3) Recalcula o total no servidor e devolve a senha
+        var total = this.recalculateTotal(orderId);
+        order.get(orderId);
+
+        // Hook futuro de notificação: gs.eventQueue('x_2347852_totem_0.order.created', order);
+        return {
+            success: true,
+            ticket_code: order.getValue('ticket_code'),
+            number: order.getValue('number'),
+            total: total,
+        };
+    },
+
+    /**
+     * Valida e normaliza a lista de itens recebida do cliente.
+     * - aceita somente combo (sys_id) e quantity (inteiro 1..20)
+     * - agrupa linhas repetidas do mesmo combo
+     * - rejeita combos inexistentes ou inativos
+     */
+    _sanitizeItems: function (items) {
+        if (!items || typeof items.length !== 'number' || items.length === 0) {
+            return { success: false, message: 'O carrinho está vazio.' };
+        }
+        if (items.length > OrderService.MAX_LINES) {
+            return { success: false, message: 'Quantidade de itens acima do permitido.' };
+        }
+
+        var merged = {};
+        var order = [];
+        for (var i = 0; i < items.length; i++) {
+            var raw = items[i] || {};
+            var comboId = String(raw.combo || '');
+            var qty = parseInt(raw.quantity, 10);
+            if (!/^[0-9a-f]{32}$/.test(comboId)) {
+                return { success: false, message: 'Combo inválido.' };
+            }
+            if (isNaN(qty) || qty < 1 || qty > OrderService.MAX_QTY_PER_LINE) {
+                return { success: false, message: 'Quantidade inválida.' };
+            }
+            if (!merged[comboId]) {
+                merged[comboId] = 0;
+                order.push(comboId);
+            }
+            merged[comboId] += qty;
+            if (merged[comboId] > OrderService.MAX_QTY_PER_LINE) {
+                return { success: false, message: 'Quantidade inválida.' };
+            }
+        }
+
+        var result = [];
+        for (var j = 0; j < order.length; j++) {
+            var combo = new GlideRecord(OrderService.TABLE_COMBO);
+            if (!combo.get(order[j]) || combo.getValue('active') != '1') {
+                return { success: false, message: 'Combo indisponível.' };
+            }
+            result.push({ combo: order[j], quantity: merged[order[j]] });
+        }
+        return { success: true, items: result };
+    },
+
+    /**
+     * Sanitiza a observação do cliente (entrada pública, NÃO confiável):
+     * - aceita apenas string; remove blocos <script>/<style>, todas as tags HTML,
+     *   sinais < > restantes e caracteres de controle;
+     * - normaliza espaços e limita a OrderService.MAX_NOTE caracteres.
+     * O resultado é texto puro e deve ser exibido SEMPRE com interpolação escapada.
+     * @returns {string} texto limpo ('' se vazio/ inválido)
+     */
+    sanitizeNote: function (value) {
+        if (value === null || value === undefined) return '';
+        var text = String(value);
+        if (text.length > 2000) text = text.substring(0, 2000); // limite de processamento
+        text = text
+            .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, ' ')
+            .replace(/<[^>]*>/g, ' ') // qualquer tag
+            .replace(/[<>]/g, ' ') // sobras de tags incompletas
+            .replace(/[\u0000-\u001F\u007F]/g, ' ') // caracteres de controle
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (text.length > OrderService.MAX_NOTE) text = text.substring(0, OrderService.MAX_NOTE).trim();
+        return text;
+    },
+
+    /* =====================================================================
+     * CHAMADOS PELAS BUSINESS RULES
+     * ===================================================================== */
+
+    /**
+     * BR before insert/update (Pedido) quando observacao muda:
+     * garante sanitização para qualquer origem (formulário, REST de tabela, scripts).
+     */
+    onNoteChange: function (current) {
+        var raw = current.getValue('observacao');
+        var clean = this.sanitizeNote(raw);
+        if (clean !== (raw || '')) current.setValue('observacao', clean);
+    },
+
+    /**
+     * BR before insert (Pedido): senha, state inicial e total zerado
+     * (o total real é recalculado a partir dos itens).
+     */
+    onBeforeInsert: function (current) {
+        current.setValue('ticket_code', this.generateTicketCode());
+        current.setValue('state', OrderService.STATE.WAITING);
+        current.setValue('active', true);
+        current.setValue('total', 0); // nunca confiar no valor vindo da tela
+        current.setValue('started_at', '');
+        current.setValue('ready_at', '');
+        current.setValue('delivered_at', '');
+    },
+
+    /**
+     * BR before update (Pedido) quando o state muda:
+     * bloqueia transições inválidas e preenche timestamps.
+     */
+    onBeforeStateChange: function (current, previous) {
+        var from = previous.getValue('state');
+        var to = current.getValue('state');
+
+        if (!this.isValidTransition(from, to)) {
+            gs.addErrorMessage('Transição de status inválida: pedidos Entregues ou Cancelados não podem ser alterados.');
+            current.setAbortAction(true);
+            return;
+        }
+
+        var now = new GlideDateTime();
+        var S = OrderService.STATE;
+
+        // Preparando: marca o início do preparo (primeira vez)
+        if (to == S.PREPARING && current.started_at.nil()) {
+            current.setValue('started_at', now);
+        }
+        // Pronto: marca pronto; se pulou "Preparando", preenche início também
+        if (to == S.READY) {
+            if (current.started_at.nil()) current.setValue('started_at', now);
+            current.setValue('ready_at', now);
+        }
+        // Entregue: completa os timestamps que faltarem
+        if (to == S.DELIVERED) {
+            if (current.started_at.nil()) current.setValue('started_at', now);
+            if (current.ready_at.nil()) current.setValue('ready_at', now);
+            current.setValue('delivered_at', now);
+        }
+        // Voltou para Aguardando/Preparando: o pedido deixou de estar pronto
+        if (to == S.WAITING || to == S.PREPARING) {
+            current.setValue('ready_at', '');
+        }
+
+        // Pedidos finalizados ficam inativos (somem do painel e da cozinha)
+        current.setValue('active', OrderService.FINAL_STATES.indexOf(to) === -1);
+    },
+
+    /**
+     * Regra de transição: de Entregue/Cancelado não se sai.
+     * Entre Aguardando, Preparando e Pronto a cozinha pode ir e voltar.
+     */
+    isValidTransition: function (from, to) {
+        if (from == to) return true;
+        if (OrderService.FINAL_STATES.indexOf(String(from)) > -1) return false;
+        return ['1', '2', '3', '4', '5'].indexOf(String(to)) > -1;
+    },
+
+    /**
+     * BR before insert/update (Item): copia o preço atual do combo.
+     * O preço enviado pelo cliente é sempre descartado.
+     */
+    copyUnitPrice: function (item) {
+        var combo = item.combo.getRefRecord();
+        if (combo.isValidRecord()) {
+            item.setValue('unit_price', combo.getValue('price'));
+        }
+    },
+
+    /**
+     * Recalcula o total do pedido somando quantidade x preço unitário.
+     * @returns {number} total calculado
+     */
+    recalculateTotal: function (orderId) {
+        var total = 0;
+        var item = new GlideRecord(OrderService.TABLE_ITEM);
+        item.addQuery('order', orderId);
+        item.setLimit(OrderService.MAX_LINES * 5);
+        item.query();
+        while (item.next()) {
+            total += (parseInt(item.getValue('quantity'), 10) || 0) * (parseFloat(item.getValue('unit_price')) || 0);
+        }
+        total = Math.round(total * 100) / 100;
+
+        var order = new GlideRecord(OrderService.TABLE_ORDER);
+        if (order.get(orderId) && parseFloat(order.getValue('total')) !== total) {
+            order.setValue('total', total);
+            order.update();
+        }
+        return total;
+    },
+
+    /**
+     * Gera a próxima senha: A001..A999, B001..B999 ... Z999 e reinicia em A001.
+     * Baseada no último pedido criado (number é sequencial).
+     */
+    generateTicketCode: function () {
+        var last = new GlideRecord(OrderService.TABLE_ORDER);
+        last.addNotNullQuery('ticket_code');
+        last.orderByDesc('sys_created_on');
+        last.orderByDesc('number');
+        last.setLimit(1);
+        last.query();
+
+        var letter = 'A';
+        var seq = 1;
+        if (last.next()) {
+            var code = String(last.getValue('ticket_code'));
+            var m = /^([A-Z])(\d{3})$/.exec(code);
+            if (m) {
+                letter = m[1];
+                seq = parseInt(m[2], 10) + 1;
+                if (seq > 999) {
+                    seq = 1;
+                    letter = letter == 'Z' ? 'A' : String.fromCharCode(letter.charCodeAt(0) + 1);
+                }
+            }
+        }
+        return letter + ('00' + seq).slice(-3);
+    },
+
+    /* =====================================================================
+     * LEITURA – PAINEL PÚBLICO (somente senha + status)
+     * ===================================================================== */
+
+    /**
+     * @returns {{preparing: string[], ready: string[], orders: Array<{ticket_code, status}>}}
+     */
+    getBoard: function () {
+        var result = { preparing: [], ready: [], orders: [] };
+        var gr = new GlideRecord(OrderService.TABLE_ORDER);
+        gr.addQuery('state', 'IN', OrderService.ACTIVE_STATES);
+        gr.orderBy('sys_created_on');
+        gr.setLimit(200);
+        gr.query();
+        while (gr.next()) {
+            var code = gr.getValue('ticket_code');
+            var isReady = gr.getValue('state') == OrderService.STATE.READY;
+            var status = isReady ? 'ready' : 'preparing';
+            result.orders.push({ ticket_code: code, status: status });
+            if (isReady) result.ready.push(code);
+            else result.preparing.push(code);
+        }
+        // Prontos mais recentes primeiro (o cliente vê a chamada no topo)
+        result.ready.reverse();
+        return result;
+    },
+
+    /* =====================================================================
+     * COZINHA (somente atendente)
+     * ===================================================================== */
+
+    canManageOrders: function () {
+        return gs.hasRole(OrderService.ROLE_ATTENDANT);
+    },
+
+    /**
+     * Pedidos ativos do mais antigo para o mais novo, com itens e tempo de espera.
+     */
+    getKitchenQueue: function () {
+        if (!this.canManageOrders()) return { orders: [], server_now_ms: 0, denied: true };
+
+        var orders = [];
+        var index = {};
+        var ids = [];
+        var nowMs = new GlideDateTime().getNumericValue();
+
+        var gr = new GlideRecord(OrderService.TABLE_ORDER);
+        gr.addQuery('state', 'IN', OrderService.ACTIVE_STATES);
+        gr.orderBy('sys_created_on');
+        gr.setLimit(100);
+        gr.query();
+        while (gr.next()) {
+            var createdMs = new GlideDateTime(gr.getValue('sys_created_on')).getNumericValue();
+            var o = {
+                sys_id: gr.getUniqueValue(),
+                number: gr.getValue('number'),
+                ticket_code: gr.getValue('ticket_code'),
+                state: gr.getValue('state'),
+                state_label: gr.getDisplayValue('state'),
+                // Somente para a cozinha (atendente). Texto puro já sanitizado.
+                observacao: gr.getValue('observacao') || '',
+                created_ms: createdMs,
+                wait_minutes: Math.max(0, Math.floor((nowMs - createdMs) / 60000)),
+                items: [],
+            };
+            orders.push(o);
+            index[o.sys_id] = o;
+            ids.push(o.sys_id);
+        }
+
+        if (ids.length) {
+            var it = new GlideRecord(OrderService.TABLE_ITEM);
+            it.addQuery('order', 'IN', ids.join(','));
+            it.setLimit(2000);
+            it.query();
+            while (it.next()) {
+                var parent = index[it.getValue('order')];
+                if (parent) {
+                    parent.items.push({
+                        combo: it.getDisplayValue('combo'),
+                        quantity: parseInt(it.getValue('quantity'), 10) || 0,
+                    });
+                }
+            }
+        }
+        return { orders: orders, server_now_ms: nowMs };
+    },
+
+    /**
+     * Altera o state de um pedido (somente atendente).
+     * Transições inválidas são barradas pela Business Rule.
+     */
+    updateState: function (orderId, newState) {
+        if (!this.canManageOrders()) {
+            return { success: false, message: 'Acesso negado: requer a role atendente.' };
+        }
+        newState = String(newState || '');
+        if (['1', '2', '3', '4', '5'].indexOf(newState) === -1) {
+            return { success: false, message: 'Status inválido.' };
+        }
+        var gr = new GlideRecord(OrderService.TABLE_ORDER);
+        if (!gr.get(orderId)) {
+            return { success: false, message: 'Pedido não encontrado.' };
+        }
+        if (!this.isValidTransition(gr.getValue('state'), newState)) {
+            return { success: false, message: 'Transição de status inválida.' };
+        }
+        gr.setValue('state', newState);
+        var ok = gr.update();
+        return ok
+            ? { success: true, ticket_code: gr.getValue('ticket_code'), state: newState }
+            : { success: false, message: 'Não foi possível atualizar o pedido.' };
+    },
+
+    /* =====================================================================
+     * FORA DO ESCOPO – pontos de extensão (não implementados)
+     * ===================================================================== */
+    // cancelByCustomer: function (ticketCode) {}   // cancelamento pelo cliente
+    // getMetrics: function (fromDate, toDate) {}   // dashboard de métricas
+
+    type: 'OrderService',
+};
+]]></script>
+        <sys_class_name>sys_script_include</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:52</sys_created_on>
+        <sys_id>bef0df5bb90042fe992db3bed5d56dfb</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>OrderService</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sys_script_include_bef0df5bb90042fe992db3bed5d56dfb</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:52</sys_updated_on>
+    </sys_script_include>
+</record_update>

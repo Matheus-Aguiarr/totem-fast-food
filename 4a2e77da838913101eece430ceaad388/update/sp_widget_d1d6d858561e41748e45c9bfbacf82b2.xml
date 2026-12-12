@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function ($scope, $http, $interval) {
+    /**
+     * Widget Painel (TV) – client controller
+     *
+     * Tempo real: polling curto (POLL_MS) no endpoint público /board.
+     * Motivo: o painel roda como guest, que (por segurança) não tem ACL de leitura
+     * na tabela de pedidos; o record watcher (AMB) só notifica quem pode ler o registro.
+     *
+     * Estados de tela:
+     *   c.loaded  – false até ter a primeira lista (mostra skeleton)
+     *   c.offline – true quando a última leitura falhou (selo discreto "Reconectando…")
+     *   c.highlight – senhas que acabaram de entrar em "Pronto" (animação pop/glow)
+     * Somente senhas são exibidas aqui – NUNCA observações ou itens.
+     */
+    var c = this;
+    var POLL_MS = 4000;
+
+    c.loaded = angular.isArray(c.data.preparing) && angular.isArray(c.data.ready);
+    c.preparing = c.data.preparing || [];
+    c.ready = c.data.ready || [];
+    c.offline = false;
+    c.highlight = {};
+    c.now = new Date();
+
+    function refresh() {
+        $http
+            .get(c.data.endpoint, { headers: { Accept: 'application/json' } })
+            .then(function (res) {
+                var body = (res.data && res.data.result) || {};
+                var newReady = body.ready || [];
+
+                // Destaca senhas que entraram em "Pronto" desde a última leitura
+                var before = {};
+                angular.forEach(c.ready, function (code) {
+                    before[code] = true;
+                });
+                var hl = {};
+                angular.forEach(newReady, function (code) {
+                    if (!before[code]) hl[code] = true;
+                });
+                c.highlight = hl;
+
+                c.preparing = body.preparing || [];
+                c.ready = newReady;
+                c.offline = false;
+                c.loaded = true;
+            })
+            .catch(function () {
+                c.offline = true;
+            });
+    }
+
+    // Primeira carga sem dados do servidor: busca imediatamente
+    if (!c.loaded) refresh();
+
+    var poller = $interval(refresh, POLL_MS);
+    var clock = $interval(function () {
+        c.now = new Date();
+    }, 1000);
+
+    $scope.$on('$destroy', function () {
+        $interval.cancel(poller);
+        $interval.cancel(clock);
+    });
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>/* =====================================================================
+ * Widget Painel (TV 16:9) – fundo escuro, senhas gigantes, "Pronto" em amarelo.
+ * Somente tokens var(--bx-*) do tema Burger Express.
+ * ===================================================================== */
+
+.board {
+  min-height: 88vh;
+  padding: 2vh 3vw 4vh;
+  background: var(--bx-dark);
+  color: var(--bx-on-dark);
+  font-family: var(--bx-font);
+}
+
+.board__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 2.5vh;
+}
+
+.board__title {
+  margin: 0;
+  font-size: clamp(28px, 4.5vh, 64px);
+  font-weight: var(--bx-weight-black);
+  color: var(--bx-on-dark);
+}
+
+/* Relógio discreto no canto */
+.board__clock {
+  font-size: clamp(22px, 3.5vh, 48px);
+  font-weight: var(--bx-weight-bold);
+  color: var(--bx-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.board__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5vw;
+}
+
+.board-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 70vh;
+  border-radius: var(--bx-radius-lg);
+  overflow: hidden;
+  background: var(--bx-dark-surface);
+}
+
+.board-col__head {
+  margin: 0;
+  padding: 2vh 2vw;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: clamp(28px, 5.5vh, 80px);
+  font-weight: var(--bx-weight-black);
+}
+
+.board-col__sub {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: clamp(18px, 2.6vh, 36px);
+  font-weight: var(--bx-weight-bold);
+}
+
+.board-col--preparing .board-col__head {
+  background: var(--bx-dark-surface-2);
+  color: var(--bx-on-dark);
+}
+
+/* Coluna "Pronto": cabeçalho vermelho da marca, cartões amarelos */
+.board-col--ready {
+  border: 4px solid var(--bx-yellow);
+  .board-col__head {
+    background: var(--bx-red);
+    color: var(--bx-on-red);
+  }
+}
+
+.board-col__body {
+  flex: 1 1 auto;
+  padding: 3vh 2vw;
+}
+
+.board-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.5vh 1.5vw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cartão de senha – fonte gigante proporcional à altura da TV */
+.board-ticket {
+  min-width: 18vw;
+  padding: 1.5vh 1.5vw;
+  border-radius: var(--bx-radius);
+  text-align: center;
+  font-size: clamp(48px, 10vh, 180px);
+  font-weight: var(--bx-weight-black);
+  line-height: 1.05;
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-ticket--preparing {
+  background: var(--bx-dark-surface-2);
+  color: var(--bx-on-dark);
+}
+
+.board-ticket--ready {
+  background: var(--bx-yellow);
+  color: var(--bx-on-yellow);
+  box-shadow: var(--bx-shadow-lg);
+
+  /* Senha que acabou de ficar pronta: pop + brilho pulsante */
+  &amp;.is-new {
+    animation: bx-pop 600ms var(--bx-curve), bx-glow 1.2s ease-in-out 600ms 4;
+  }
+}
+
+.board-ticket--skeleton {
+  height: clamp(60px, 12vh, 200px);
+}
+
+.board-empty {
+  margin: 8vh 0 0;
+  text-align: center;
+  font-size: clamp(22px, 3.6vh, 48px);
+  font-weight: var(--bx-weight-bold);
+  color: var(--bx-on-dark);
+}
+
+/* Selo "Reconectando…" discreto no canto inferior */
+.board-offline {
+  position: fixed;
+  right: 2vw;
+  bottom: 2vh;
+  z-index: 1030;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bx-space-2);
+  margin: 0;
+  padding: var(--bx-space-2) var(--bx-space-4);
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-dark-surface-2);
+  color: var(--bx-on-dark);
+  font-size: var(--bx-text-sm);
+  font-weight: var(--bx-weight-bold);
+}
+
+.board-offline__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-yellow);
+  animation: bx-pulse 1s ease-in-out infinite;
+}
+</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description>Painel para TV com as colunas Em preparo e Pronto (somente senhas).</description>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2347852_totem_0_order_board</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>Totem - Painel de Senhas</name>
+        <option_schema/>
+        <public>true</public>
+        <roles/>
+        <script><![CDATA[/**
+ * Widget Painel – server script
+ * Carga inicial pelo mesmo serviço do endpoint público (somente senha + status).
+ * As atualizações seguintes vêm do endpoint REST GET /api/x_2347852_totem_0/totem/board.
+ */
+(function () {
+    var board = new x_2347852_totem_0.OrderService().getBoard();
+    data.preparing = board.preparing;
+    data.ready = board.ready;
+    data.endpoint = '/api/x_2347852_totem_0/totem/board';
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:49</sys_created_on>
+        <sys_id>d1d6d858561e41748e45c9bfbacf82b2</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Totem - Painel de Senhas</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sp_widget_d1d6d858561e41748e45c9bfbacf82b2</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:49</sys_updated_on>
+        <template><![CDATA[<!-- Widget Painel (TV 16:9): "Em preparo" e "Pronto" – somente senhas -->
+<div class="board">
+  <div class="board__top">
+    <h1 class="board__title">Acompanhe seu pedido</h1>
+    <span class="board__clock" aria-label="Hora atual">{{c.now | date:'HH:mm'}}</span>
+  </div>
+
+  <div class="board__cols">
+    <!-- Em preparo -->
+    <section class="board-col board-col--preparing" aria-labelledby="board-prep-title">
+      <h2 id="board-prep-title" class="board-col__head">
+        <span aria-hidden="true">]]>🔥<![CDATA[</span> Em preparo
+      </h2>
+      <div class="board-col__body">
+        <div class="board-list" ng-if="!c.loaded" aria-hidden="true">
+          <span class="bx-skeleton bx-skeleton--dark board-ticket board-ticket--skeleton"
+                ng-repeat="n in [1, 2, 3, 4] track by $index"></span>
+        </div>
+        <ul class="board-list" ng-if="c.loaded && c.preparing.length">
+          <li class="board-ticket board-ticket--preparing" ng-repeat="code in c.preparing track by code">{{code}}</li>
+        </ul>
+        <p class="board-empty" ng-if="c.loaded && !c.preparing.length">Nenhum pedido no momento</p>
+      </div>
+    </section>
+
+    <!-- Pronto (destaque amarelo) -->
+    <section class="board-col board-col--ready" aria-labelledby="board-ready-title">
+      <h2 id="board-ready-title" class="board-col__head">
+        <span aria-hidden="true">✅</span> Pronto <span class="board-col__sub">pode retirar!</span>
+      </h2>
+      <div class="board-col__body" aria-live="polite">
+        <div class="board-list" ng-if="!c.loaded" aria-hidden="true">
+          <span class="bx-skeleton bx-skeleton--dark board-ticket board-ticket--skeleton"
+                ng-repeat="n in [1, 2] track by $index"></span>
+        </div>
+        <ul class="board-list" ng-if="c.loaded && c.ready.length">
+          <li class="board-ticket board-ticket--ready" ng-repeat="code in c.ready track by code"
+              ng-class="{'is-new': c.highlight[code]}">{{code}}</li>
+        </ul>
+        <p class="board-empty" ng-if="c.loaded && !c.ready.length">Nenhum pedido no momento</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Erro de conexão (discreto) -->
+  <p class="board-offline" role="status" ng-if="c.offline">
+    <span class="board-offline__dot" aria-hidden="true"></span> Reconectando…
+  </p>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>

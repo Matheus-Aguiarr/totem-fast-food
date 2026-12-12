@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_operation">
+    <sys_ws_operation action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <consumes>application/json</consumes>
+        <consumes_customized>false</consumes_customized>
+        <default_operation_uri/>
+        <enforce_acl>cf9d01d3e73003009d6247e603f6a990</enforce_acl>
+        <http_method>POST</http_method>
+        <name>Criar pedido</name>
+        <operation_script><![CDATA[(function process(/*RESTAPIRequest*/ request, /*RESTAPIResponse*/ response) {
+    var body = request.body && request.body.data ? request.body.data : {};
+    // Apenas combo + quantidade são repassados; qualquer outro campo é descartado
+    var items = [];
+    var raw = body.items || [];
+    for (var i = 0; i < raw.length && i < 50; i++) {
+        items.push({ combo: raw[i] && raw[i].combo, quantity: raw[i] && raw[i].quantity });
+    }
+    // Observação opcional (texto não confiável: sanitizado no OrderService)
+    var note = typeof body.observacao === 'string' ? body.observacao : '';
+    var result = new x_2347852_totem_0.OrderService().createOrder(items, note);
+    if (!result.success) {
+        response.setStatus(400);
+        response.setBody({ error: result.message });
+        return;
+    }
+    response.setStatus(201);
+    response.setBody({ ticket_code: result.ticket_code });
+})(request, response);]]></operation_script>
+        <operation_uri>/api/x_2347852_totem_0/totem/orders</operation_uri>
+        <produces>application/json</produces>
+        <produces_customized>false</produces_customized>
+        <relative_path>/orders</relative_path>
+        <request_example>{"items":[{"combo":"&lt;sys_id do combo&gt;","quantity":2}],"observacao":"Sem cebola"}</request_example>
+        <requires_acl_authorization>false</requires_acl_authorization>
+        <requires_authentication>false</requires_authentication>
+        <requires_snc_internal_role>true</requires_snc_internal_role>
+        <short_description>Cria um pedido. Corpo: {"items":[{"combo":"&lt;sys_id&gt;","quantity":1}],"observacao"</short_description>
+        <support_trailing_slash>false</support_trailing_slash>
+        <sys_class_name>sys_ws_operation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:55</sys_created_on>
+        <sys_id>8d21c32f496a44bf97e3e366a5489f3a</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Criar pedido</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sys_ws_operation_8d21c32f496a44bf97e3e366a5489f3a</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:55</sys_updated_on>
+        <web_service_definition display_value="Totem Fast Food API">ab2eac45edc24e129f5f1991e2e4f6b1</web_service_definition>
+        <web_service_version/>
+    </sys_ws_operation>
+</record_update>

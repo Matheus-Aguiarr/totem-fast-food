@@ -1,0 +1,547 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function ($scope, $interval, $timeout, spUtil) {
+    /**
+     * Widget Cozinha (Kanban) – client controller
+     *
+     * Colunas: Aguardando (1), Preparando (2), Pronto (3). Pedidos em 4 (Entregue)
+     * já saem da consulta do servidor e somem do quadro.
+     *
+     * Tempo real: spUtil.recordWatch na tabela de pedidos (o atendente tem ACL de
+     * leitura, então o AMB notifica qualquer mudança). Polling de segurança a cada
+     * FALLBACK_POLL_MS caso o canal de tempo real caia.
+     *
+     * Tempo de espera: < 5 min normal (cinza), 5–10 min amarelo, > 10 min vermelho.
+     */
+    var c = this;
+    var FALLBACK_POLL_MS = 20000;
+    var TABLE = 'x_2347852_totem_0_order';
+    var WAIT_WARN_MIN = 5;
+    var WAIT_LATE_MIN = 10;
+
+    // Definição das colunas do Kanban (ordem de exibição)
+    var COLUMN_DEFS = [
+        { value: '1', label: 'Aguardando', icon: '⏳' },
+        { value: '2', label: 'Preparando', icon: ']]>🔥<![CDATA[' },
+        { value: '3', label: 'Pronto', icon: '✅' },
+    ];
+
+    c.saving = {}; // { orderSysId: true } enquanto salva
+    c.message = '';
+    c.loading = false;
+    c.commError = false;
+    c.booted = false;
+    c.columns = [];
+    c.totalOrders = 0;
+
+    // Diferença entre relógio do servidor e do navegador (para o tempo de espera)
+    var clockOffset = 0;
+    function syncClock() {
+        if (c.data.serverNowMs) clockOffset = c.data.serverNowMs - Date.now();
+    }
+
+    // Distribui os pedidos nas colunas (cache para o ng-repeat)
+    function rebuildColumns() {
+        var byState = {};
+        angular.forEach(COLUMN_DEFS, function (def) {
+            byState[def.value] = [];
+        });
+        var total = 0;
+        angular.forEach(c.data.orders || [], function (order) {
+            if (byState[order.state]) {
+                byState[order.state].push(order);
+                total++;
+            }
+        });
+        c.columns = COLUMN_DEFS.map(function (def) {
+            return { value: def.value, label: def.label, icon: def.icon, orders: byState[def.value] };
+        });
+        c.totalOrders = total;
+    }
+
+    function applyResponse(resData) {
+        c.data.orders = resData.orders || [];
+        c.data.serverNowMs = resData.serverNowMs;
+        if (typeof resData.canManage !== 'undefined') c.data.canManage = resData.canManage;
+        syncClock();
+        rebuildColumns();
+    }
+
+    syncClock();
+    rebuildColumns();
+
+    // Skeleton até o primeiro ciclo de renderização (ou enquanto não há lista)
+    $timeout(function () {
+        c.booted = angular.isArray(c.data.orders);
+        if (!c.booted) refresh();
+    }, 0);
+
+    c.waitMinutes = function (order) {
+        return Math.max(0, Math.floor((Date.now() + clockOffset - order.created_ms) / 60000));
+    };
+
+    // Classe visual da pill de espera
+    c.waitClass = function (order) {
+        var m = c.waitMinutes(order);
+        if (m > WAIT_LATE_MIN) return 'k-wait--late';
+        if (m >= WAIT_WARN_MIN) return 'k-wait--warn';
+        return 'k-wait--ok';
+    };
+
+    // Recarrega a fila (com debounce para rajadas de eventos do record watcher)
+    var refreshTimer = null;
+    function scheduleRefresh() {
+        if (refreshTimer) $timeout.cancel(refreshTimer);
+        refreshTimer = $timeout(refresh, 300);
+    }
+
+    function refresh() {
+        if (c.loading) return;
+        c.loading = true;
+        c.server
+            .get({ action: 'refresh' })
+            .then(function (res) {
+                applyResponse(res.data);
+                c.commError = false;
+                c.booted = true;
+            })
+            .catch(function () {
+                c.commError = true;
+            })
+            .finally(function () {
+                c.loading = false;
+            });
+    }
+    c.retry = refresh;
+
+    c.setState = function (order, state) {
+        if (c.saving[order.sys_id] || order.state === state) return;
+        c.saving[order.sys_id] = true;
+        c.message = '';
+        c.server
+            .get({ action: 'set_state', order_id: order.sys_id, state: state })
+            .then(function (res) {
+                var r = res.data.actionResult || {};
+                if (!r.success) c.message = r.message || 'Não foi possível alterar o status. Tente de novo.';
+                applyResponse(res.data);
+                c.commError = false;
+            })
+            .catch(function () {
+                c.message = 'Falha de comunicação ao alterar o status. Tente de novo.';
+            })
+            .finally(function () {
+                delete c.saving[order.sys_id];
+            });
+    };
+
+    // Record watcher: qualquer insert/update/delete em pedidos dispara refresh
+    spUtil.recordWatch($scope, TABLE, 'sys_idISNOTEMPTY', function () {
+        scheduleRefresh();
+    });
+
+    // Fallback de polling + "tick" para atualizar o tempo de espera na tela
+    var poller = $interval(refresh, FALLBACK_POLL_MS);
+    var ticker = $interval(angular.noop, 15000);
+
+    $scope.$on('$destroy', function () {
+        $interval.cancel(poller);
+        $interval.cancel(ticker);
+        if (refreshTimer) $timeout.cancel(refreshTimer);
+    });
+};
+]]></client_script>
+        <controller_as>c</controller_as>
+        <css>/* =====================================================================
+ * Widget Cozinha (Kanban – tablet/desktop)
+ * Somente tokens var(--bx-*) do tema Burger Express. Botões/pills/estados
+ * vêm das classes .bx-* do tema.
+ * ===================================================================== */
+
+.kitchen {
+  font-family: var(--bx-font);
+  font-size: var(--bx-text-sm);
+  color: var(--bx-text);
+  padding-bottom: var(--bx-space-6);
+}
+
+.k-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--bx-space-3);
+  margin-bottom: var(--bx-space-4);
+}
+
+.k-title {
+  margin: 0;
+  font-size: var(--bx-text-xl);
+  font-weight: var(--bx-weight-black);
+}
+
+.k-toolbar__status {
+  display: flex;
+  align-items: center;
+  gap: var(--bx-space-3);
+}
+
+.k-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bx-space-2);
+  font-weight: var(--bx-weight-extra);
+  color: var(--bx-green-dark);
+
+  &amp;.is-loading .k-live__dot { animation: bx-pulse 1s ease-in-out infinite; }
+  &amp;.is-off { color: var(--bx-red-dark); }
+  &amp;.is-off .k-live__dot { background: var(--bx-red); }
+}
+
+.k-live__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-green);
+}
+
+.k-alert,
+.k-denied { margin-bottom: var(--bx-space-4); }
+
+.k-empty-all { padding: var(--bx-space-5); }
+
+/* ---------------- Quadro Kanban ---------------- */
+.k-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--bx-space-4);
+  align-items: start;
+  @media (max-width: 1023px) { grid-template-columns: 1fr; }
+}
+
+.k-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 60vh;
+  border-radius: var(--bx-radius-lg);
+  background: var(--bx-gray);
+  overflow: hidden;
+}
+
+.k-col__head {
+  display: flex;
+  align-items: center;
+  gap: var(--bx-space-2);
+  margin: 0;
+  padding: var(--bx-space-3) var(--bx-space-4);
+  font-size: var(--bx-text-md);
+  font-weight: var(--bx-weight-black);
+}
+
+/* Cabeçalho de cada coluna com a cor do status */
+.k-col--1 .k-col__head { background: var(--bx-gray-dark); color: var(--bx-on-gray); }
+.k-col--2 .k-col__head { background: var(--bx-yellow); color: var(--bx-on-yellow); }
+.k-col--3 .k-col__head { background: var(--bx-green); color: var(--bx-on-green); }
+
+.k-col__label { flex: 1 1 auto; }
+
+.k-col__count {
+  min-width: 44px;
+  padding: var(--bx-space-1) var(--bx-space-3);
+  border-radius: var(--bx-radius-pill);
+  background: var(--bx-surface);
+  color: var(--bx-text);
+  text-align: center;
+  font-size: var(--bx-text-sm);
+  font-weight: var(--bx-weight-black);
+}
+
+.k-col__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bx-space-3);
+  padding: var(--bx-space-3);
+}
+
+/* ---------------- Card do pedido ---------------- */
+.k-order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bx-space-2);
+  padding: var(--bx-space-4);
+  animation: bx-fade-up var(--bx-ease-slow) var(--bx-curve);
+}
+
+.k-order__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--bx-space-2);
+}
+
+.k-order__code {
+  font-size: var(--bx-text-2xl);
+  font-weight: var(--bx-weight-black);
+  line-height: 1;
+  letter-spacing: 1px;
+}
+
+.k-order__meta {
+  margin: 0;
+  font-size: var(--bx-text-sm);
+  color: var(--bx-text-muted);
+}
+
+.k-order__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--bx-text-base);
+
+  li {
+    padding: var(--bx-space-1) 0;
+    border-bottom: 1px dashed var(--bx-gray);
+  }
+  li:last-child { border-bottom: 0; }
+}
+
+.k-order__qty { font-weight: var(--bx-weight-black); }
+
+/* Pill de espera: &lt;5 cinza, 5–10 amarelo, &gt;10 vermelho */
+.k-wait { font-size: var(--bx-text-sm); }
+.k-wait--ok { background: var(--bx-gray); color: var(--bx-on-gray); }
+.k-wait--warn { background: var(--bx-yellow); color: var(--bx-on-yellow); }
+.k-wait--late { background: var(--bx-red); color: var(--bx-on-red); }
+
+/* Observação em destaque */
+.k-note {
+  display: flex;
+  gap: var(--bx-space-2);
+  padding: var(--bx-space-3);
+  border: 3px solid var(--bx-yellow);
+  border-radius: var(--bx-radius-sm);
+  background: var(--bx-yellow-soft);
+  color: var(--bx-text);
+}
+
+.k-note__icon { font-size: var(--bx-text-md); line-height: 1.2; }
+
+.k-note__label {
+  display: block;
+  font-size: var(--bx-text-sm);
+  font-weight: var(--bx-weight-black);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.k-note__text {
+  margin: 0;
+  font-size: var(--bx-text-base);
+  font-weight: var(--bx-weight-bold);
+  word-break: break-word;
+  white-space: pre-line;
+}
+
+/* Botões de status (2x2) */
+.k-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--bx-space-2);
+  margin-top: var(--bx-space-2);
+}
+
+.k-action {
+  min-height: var(--bx-touch);
+  padding: var(--bx-space-2);
+  font-size: var(--bx-text-sm);
+}
+
+/* "Pronto" (branco sobre verde ≈3.3:1) precisa ser texto grande em negrito p/ AA */
+.k-action.bx-btn--success {
+  font-size: var(--bx-text-md);
+  font-weight: var(--bx-weight-black);
+}
+
+.k-saving {
+  margin: 0;
+  font-weight: var(--bx-weight-bold);
+  color: var(--bx-text-muted);
+}
+
+/* Skeleton do card */
+.k-order--skeleton { gap: var(--bx-space-3); }
+.k-sk { height: 20px; width: 80%; }
+.k-sk--code { height: 44px; width: 40%; }
+.k-sk--short { width: 50%; }
+.k-sk--btns { height: var(--bx-touch); width: 100%; }
+</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description>Pedidos ativos com itens, tempo de espera e botões de status (role atendente).</description>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id>x_2347852_totem_0_kitchen_queue</id>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+}]]></link>
+        <name>Totem - Fila da Cozinha</name>
+        <option_schema/>
+        <public>false</public>
+        <roles>x_2347852_totem_0.atendente</roles>
+        <script><![CDATA[/**
+ * Widget Cozinha – server script
+ * A página exige login + role atendente; o OrderService verifica a role de novo
+ * antes de listar ou alterar pedidos (defesa em profundidade).
+ */
+(function () {
+    var svc = new x_2347852_totem_0.OrderService();
+    data.canManage = svc.canManageOrders();
+
+    // Ação: alterar status do pedido
+    if (input && input.action === 'set_state') {
+        data.actionResult = svc.updateState(String(input.order_id || ''), String(input.state || ''));
+    }
+
+    // Fila de pedidos ativos (mais antigo -> mais novo)
+    var queue = svc.getKitchenQueue();
+    data.orders = queue.orders || [];
+    data.serverNowMs = queue.server_now_ms || 0;
+
+    // Botões exibidos em cada pedido (valor do state + label PT-BR + variante visual
+    // do tema: neutral = cinza, accent = amarelo, success = verde, primary = vermelho)
+    data.stateButtons = [
+        { value: '1', label: 'Aguardando', variant: 'neutral' },
+        { value: '2', label: 'Preparando', variant: 'accent' },
+        { value: '3', label: 'Pronto', variant: 'success' },
+        { value: '4', label: 'Entregue', variant: 'primary' },
+    ];
+})();
+]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:49</sys_created_on>
+        <sys_id>681d358ed09a49d2a23f19409e3f395a</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Totem - Fila da Cozinha</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sp_widget_681d358ed09a49d2a23f19409e3f395a</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:49</sys_updated_on>
+        <template><![CDATA[<!-- Widget Cozinha (Kanban): Aguardando | Preparando | Pronto -->
+<div class="kitchen">
+  <div class="k-toolbar">
+    <h1 class="k-title">Fila de pedidos</h1>
+    <div class="k-toolbar__status" ng-if="c.data.canManage">
+      <span class="bx-pill k-total">{{c.totalOrders}} {{c.totalOrders === 1 ? 'pedido ativo' : 'pedidos ativos'}}</span>
+      <span class="k-live" ng-class="{'is-off': c.commError, 'is-loading': c.loading}" role="status">
+        <span class="k-live__dot" aria-hidden="true"></span>
+        {{c.commError ? 'Reconectando…' : 'Ao vivo'}}
+      </span>
+    </div>
+  </div>
+
+  <!-- Acesso negado (sem role atendente) -->
+  <div class="bx-error k-denied" role="alert" ng-if="!c.data.canManage">
+    <span class="bx-error__icon" aria-hidden="true">]]>🔒<![CDATA[</span>
+    <div class="bx-error__body">
+      <p class="bx-error__title">Acesso restrito à equipe da cozinha.</p>
+      <p class="bx-error__detail">Você precisa da função <strong>atendente</strong>. Fale com o gerente da loja.</p>
+    </div>
+  </div>
+
+  <div ng-if="c.data.canManage">
+    <!-- Erro de comunicação -->
+    <div class="bx-error k-alert" role="alert" ng-if="c.commError">
+      <span class="bx-error__icon" aria-hidden="true">]]>📡<![CDATA[</span>
+      <div class="bx-error__body">
+        <p class="bx-error__title">Sem comunicação com o servidor.</p>
+        <p class="bx-error__detail">Tentando de novo automaticamente…</p>
+      </div>
+      <button type="button" class="bx-btn bx-btn--accent" ng-click="c.retry()" ng-disabled="c.loading">Tentar agora</button>
+    </div>
+
+    <!-- Erro ao alterar status -->
+    <div class="bx-error k-alert" role="alert" ng-if="c.message">
+      <span class="bx-error__icon" aria-hidden="true">⚠️</span>
+      <div class="bx-error__body"><p class="bx-error__title">{{c.message}}</p></div>
+    </div>
+
+    <!-- Vazio geral -->
+    <div class="bx-empty k-empty-all" role="status" ng-if="c.booted && !c.totalOrders">
+      <p>Tudo em dia! Nenhum pedido na fila <span aria-hidden="true">]]>🎉<![CDATA[</span></p>
+    </div>
+
+    <div class="k-board">
+      <section class="k-col k-col--{{col.value}}" ng-repeat="col in c.columns track by col.value"
+               aria-labelledby="k-col-title-{{col.value}}">
+        <h2 class="k-col__head" id="k-col-title-{{col.value}}">
+          <span class="k-col__icon" aria-hidden="true">{{col.icon}}</span>
+          <span class="k-col__label">{{col.label}}</span>
+          <span class="k-col__count">{{col.orders.length}}<span class="sr-only"> pedido(s)</span></span>
+        </h2>
+
+        <div class="k-col__body">
+          <!-- Skeleton da carga inicial -->
+          <div ng-if="!c.booted" aria-hidden="true">
+            <div class="bx-card k-order k-order--skeleton" ng-repeat="n in [1, 2] track by $index">
+              <span class="bx-skeleton k-sk k-sk--code"></span>
+              <span class="bx-skeleton k-sk"></span>
+              <span class="bx-skeleton k-sk k-sk--short"></span>
+              <span class="bx-skeleton k-sk k-sk--btns"></span>
+            </div>
+          </div>
+
+          <!-- Vazio por coluna -->
+          <p class="bx-empty bx-empty--sm" ng-if="c.booted && !col.orders.length">Nenhum pedido aqui.</p>
+
+          <!-- Cards dos pedidos -->
+          <article class="bx-card k-order" ng-repeat="order in col.orders track by order.sys_id"
+                   aria-label="Pedido senha {{order.ticket_code}}">
+            <div class="k-order__head">
+              <span class="k-order__code">{{order.ticket_code}}</span>
+              <span class="bx-pill k-wait" ng-class="c.waitClass(order)">
+                <span aria-hidden="true">⏱</span> {{c.waitMinutes(order)}} min<span class="sr-only"> de espera</span>
+              </span>
+            </div>
+            <p class="k-order__meta">{{order.number}}</p>
+
+            <ul class="k-order__items">
+              <li ng-repeat="item in order.items track by $index">
+                <strong class="k-order__qty">{{item.quantity}}x</strong> {{item.combo}}
+              </li>
+            </ul>
+
+            <!-- Observação em destaque (texto puro via interpolação) -->
+            <div class="k-note" role="note" ng-if="order.observacao">
+              <span class="k-note__icon" aria-hidden="true">⚠️</span>
+              <div class="k-note__body">
+                <span class="k-note__label">Observação</span>
+                <p class="k-note__text">{{order.observacao}}</p>
+              </div>
+            </div>
+
+            <div class="k-actions" role="group" aria-label="Alterar status do pedido {{order.ticket_code}}">
+              <button type="button" class="bx-btn k-action bx-btn--{{btn.variant}}"
+                      ng-repeat="btn in c.data.stateButtons track by btn.value"
+                      ng-class="{'is-current': order.state === btn.value}"
+                      aria-pressed="{{order.state === btn.value ? 'true' : 'false'}}"
+                      ng-disabled="c.saving[order.sys_id]"
+                      ng-click="c.setState(order, btn.value)">
+                <span ng-if="order.state === btn.value" aria-hidden="true">✓</span>
+                {{btn.label}}
+              </button>
+            </div>
+            <p class="k-saving" role="status" ng-if="c.saving[order.sys_id]">Salvando…</p>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+]]></template>
+    </sp_widget>
+</record_update>

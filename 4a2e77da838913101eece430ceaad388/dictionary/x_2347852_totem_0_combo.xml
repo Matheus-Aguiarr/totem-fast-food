@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="24fcf152ea3246ebb745f45e1053846e" label="Combo" name="x_2347852_totem_0_combo" type="collection">
+        <element default="100" label="Ordem de exibição" name="display_order" type="integer"/>
+        <element default="true" label="Ativo" name="active" type="boolean"/>
+        <element display="true" label="Nome" mandatory="true" max_length="100" name="name" type="string"/>
+        <element label="Descrição" max_length="1000" name="description" type="string"/>
+        <element default="0" label="Preço" mandatory="true" name="price" type="decimal"/>
+    </element>
+</database>

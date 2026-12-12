@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_script_fix">
+    <sys_script_fix action="INSERT_OR_UPDATE">
+        <before>false</before>
+        <description>Gera N pedidos de exemplo (ajuste NUM_ORDERS no script) usando o OrderService, distribuídos entre Aguardando, Preparando e Pronto.</description>
+        <name>Totem - gerar pedidos de exemplo</name>
+        <record_for_rollback>true</record_for_rollback>
+        <script><![CDATA[/**
+ * Fix Script: Totem - gerar pedidos de exemplo
+ *
+ * Gera N pedidos usando o próprio OrderService (mesmas regras do totem):
+ * senha sequencial, preço copiado do combo e total calculado no servidor.
+ * Metade dos pedidos é gerada com observação (atalhos do totem) e metade sem.
+ * Parte dos pedidos é avançada para Preparando / Pronto para popular o
+ * painel (/totem?id=painel) e a cozinha (/totem?id=cozinha).
+ *
+ * Como usar: System Definition > Fix Scripts > "Totem - gerar pedidos de exemplo"
+ * > ajuste NUM_ORDERS > Run Fix Script.
+ */
+(function generateSampleOrders() {
+    var NUM_ORDERS = 10; // <-- quantidade de pedidos a gerar
+    var MAX_QTY = 3; // quantidade máxima por combo
+    // Observações de exemplo (mesmos atalhos do totem)
+    var SAMPLE_NOTES = ['Sem cebola', 'Sem picles', 'Sem molho', 'Molho à parte', 'Sem gelo'];
+
+    var svc = new x_2347852_totem_0.OrderService();
+    var combos = svc.getActiveCombos();
+    if (!combos.length) {
+        gs.info('[Totem] Nenhum combo ativo encontrado. Nada foi gerado.');
+        return;
+    }
+
+    function rand(max) {
+        return Math.floor(Math.random() * max) + 1;
+    }
+
+    var created = [];
+    for (var i = 0; i < NUM_ORDERS; i++) {
+        // 1 ou 2 combos diferentes por pedido
+        var items = [];
+        var lines = Math.min(combos.length, rand(2));
+        for (var j = 0; j < lines; j++) {
+            items.push({ combo: combos[(i + j) % combos.length].sys_id, quantity: rand(MAX_QTY) });
+        }
+
+        // Metade dos pedidos com observação (1 ou 2 atalhos combinados), metade sem
+        var note = '';
+        if (i % 2 === 0) {
+            var a = SAMPLE_NOTES[i % SAMPLE_NOTES.length];
+            var b = SAMPLE_NOTES[(i + 2) % SAMPLE_NOTES.length];
+            note = i % 4 === 0 ? a + ', ' + b : a;
+        }
+
+        var res = svc.createOrder(items, note);
+        if (!res.success) {
+            gs.info('[Totem] Falha ao criar pedido: ' + res.message);
+            continue;
+        }
+
+        // Distribui os status: ~1/3 Aguardando, ~1/3 Preparando, ~1/3 Pronto
+        var target = ['1', '2', '3'][i % 3];
+        if (target != '1') {
+            var gr = new GlideRecord('x_2347852_totem_0_order');
+            if (gr.get('ticket_code', res.ticket_code)) {
+                if (target == '3') {
+                    gr.setValue('state', '2');
+                    gr.update();
+                }
+                gr.setValue('state', target);
+                gr.update();
+            }
+        }
+        created.push(res.ticket_code + ' (R$ ' + res.total + (note ? ' | obs: ' + note : '') + ')');
+    }
+
+    gs.info('[Totem] ' + created.length + ' pedido(s) gerado(s): ' + created.join(', '));
+})();
+]]></script>
+        <sys_class_name>sys_script_fix</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:52</sys_created_on>
+        <sys_id>63f13a60d8ac4d7a919906f9d59bfb76</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Totem - gerar pedidos de exemplo</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sys_script_fix_63f13a60d8ac4d7a919906f9d59bfb76</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:52</sys_updated_on>
+        <unloadable>false</unloadable>
+    </sys_script_fix>
+</record_update>
