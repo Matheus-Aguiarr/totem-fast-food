@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_atf_step">
+    <sys_atf_step action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <callable_outputs/>
+        <copied_from/>
+        <description/>
+        <display_name>Record Validation</display_name>
+        <inputs/>
+        <inputs/>
+        <mugshots_cache_json/>
+        <notes/>
+        <order>4</order>
+        <step_config display_value="Record Validation">1f39a288df60220062fe6c7a4df2639d</step_config>
+        <sys_class_name>sys_atf_step</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:50</sys_created_on>
+        <sys_id>cf3aa05d957f466aa1a22e47e52ff27b</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Record Validation</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sys_atf_step_cf3aa05d957f466aa1a22e47e52ff27b</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:50</sys_updated_on>
+        <table>x_2347852_totem_0_order</table>
+        <test display_value="Totem - Pedido: bloqueia saída de Entregue">42b3db79530c4da2ac70b3143bb4cfdc</test>
+        <timeout>1970-01-01 00:00:05</timeout>
+        <warning_message/>
+    </sys_atf_step>
+    <sys_variable_value action="delete_multiple" query="document_key=cf3aa05d957f466aa1a22e47e52ff27b"/>
+    <sys_variable_value action="INSERT_OR_UPDATE">
+        <document>sys_atf_step</document>
+        <document_key>cf3aa05d957f466aa1a22e47e52ff27b</document_key>
+        <order>100</order>
+        <sys_class_name>sys_variable_value</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:57:13</sys_created_on>
+        <sys_id>491856d3033449fc8cfd9c05bff7ab05</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:57:13</sys_updated_on>
+        <value>record_validated</value>
+        <variable display_value="Assert type">67400008676003007ba405225685efa4</variable>
+    </sys_variable_value>
+    <sys_variable_value action="INSERT_OR_UPDATE">
+        <document>sys_atf_step</document>
+        <document_key>cf3aa05d957f466aa1a22e47e52ff27b</document_key>
+        <order>10</order>
+        <sys_class_name>sys_variable_value</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:57:13</sys_created_on>
+        <sys_id>57f8f2e9f3d84259b442cd32b99dc8ba</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:57:13</sys_updated_on>
+        <value>1</value>
+        <variable display_value="Enforce security">cbddfa135320220002c6435723dc3415</variable>
+    </sys_variable_value>
+    <sys_variable_value action="INSERT_OR_UPDATE">
+        <document>sys_atf_step</document>
+        <document_key>cf3aa05d957f466aa1a22e47e52ff27b</document_key>
+        <order>300</order>
+        <sys_class_name>sys_variable_value</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:57:13</sys_created_on>
+        <sys_id>c567050d9feb4616813a7bf62aecdf23</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:57:13</sys_updated_on>
+        <value>state=4^active=false^started_atISNOTEMPTY^ready_atISNOTEMPTY^delivered_atISNOTEMPTY</value>
+        <variable display_value="Field values">ff6e125353a0220002c6435723dc3442</variable>
+    </sys_variable_value>
+    <sys_variable_value action="INSERT_OR_UPDATE">
+        <document>sys_atf_step</document>
+        <document_key>cf3aa05d957f466aa1a22e47e52ff27b</document_key>
+        <order>100</order>
+        <sys_class_name>sys_variable_value</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:57:13</sys_created_on>
+        <sys_id>df8961ca6a7c4182910092e3ab2e0101</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:57:13</sys_updated_on>
+        <value>x_2347852_totem_0_order</value>
+        <variable display_value="Table">6aad5a575360220002c6435723dc34b0</variable>
+    </sys_variable_value>
+    <sys_variable_value action="INSERT_OR_UPDATE">
+        <document>sys_atf_step</document>
+        <document_key>cf3aa05d957f466aa1a22e47e52ff27b</document_key>
+        <order>200</order>
+        <sys_class_name>sys_variable_value</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:57:13</sys_created_on>
+        <sys_id>feba9e66af604c01875c2b24ef17dd29</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:57:13</sys_updated_on>
+        <value>{{step['fd4edc2ad5904b0f9e5c86373e5e4a9a'].record_id}}</value>
+        <variable display_value="Record">52ed1e5b5360220002c6435723dc3421</variable>
+    </sys_variable_value>
+    <sys_element_mapping action="delete_multiple" query="id=cf3aa05d957f466aa1a22e47e52ff27b"/>
+    <sys_element_mapping action="INSERT_OR_UPDATE">
+        <field>record_id</field>
+        <id>cf3aa05d957f466aa1a22e47e52ff27b</id>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 21:57:13</sys_created_on>
+        <sys_id>e56fafaf9cf449f2a386b573b49df53c</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 21:57:13</sys_updated_on>
+        <table>var__m_atf_input_variable_1f39a288df60220062fe6c7a4df2639d</table>
+        <value>{{step['fd4edc2ad5904b0f9e5c86373e5e4a9a'].record_id}}</value>
+    </sys_element_mapping>
+</record_update>

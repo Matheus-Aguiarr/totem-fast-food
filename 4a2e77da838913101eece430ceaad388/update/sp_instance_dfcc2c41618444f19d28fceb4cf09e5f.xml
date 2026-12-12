@@ -59,7 +59,7 @@
         <short_description/>
         <size>md</size>
         <sp_column display_value="1">c5cc20f7ba62411392ac9f6b01a163c8</sp_column>
-        <sp_widget display_value="">6babb8c541be4268abfcfdc4060b20ab</sp_widget>
+        <sp_widget display_value="Burger Express - Header">6babb8c541be4268abfcfdc4060b20ab</sp_widget>
         <sys_class_name>sp_instance</sys_class_name>
         <sys_created_by>admin</sys_created_by>
         <sys_created_on>2026-12-11 21:54:43</sys_created_on>

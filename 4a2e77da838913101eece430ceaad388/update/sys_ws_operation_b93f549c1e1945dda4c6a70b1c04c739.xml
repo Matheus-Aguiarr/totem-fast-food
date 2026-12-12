@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sys_ws_operation">
+    <sys_ws_operation action="INSERT_OR_UPDATE">
+        <active>true</active>
+        <consumes>application/json</consumes>
+        <consumes_customized>false</consumes_customized>
+        <default_operation_uri/>
+        <enforce_acl>cf9d01d3e73003009d6247e603f6a990</enforce_acl>
+        <http_method>PATCH</http_method>
+        <name>Alterar status do pedido</name>
+        <operation_script><![CDATA[(function process(/*RESTAPIRequest*/ request, /*RESTAPIResponse*/ response) {
+    var svc = new x_2347852_totem_0.OrderService();
+    if (!svc.canManageOrders()) {
+        response.setStatus(403);
+        response.setBody({ error: 'Requer a role atendente.' });
+        return;
+    }
+    var body = request.body && request.body.data ? request.body.data : {};
+    var result = svc.updateState(request.pathParams.id, body.state);
+    response.setStatus(result.success ? 200 : 400);
+    response.setBody(result);
+})(request, response);]]></operation_script>
+        <operation_uri>/api/x_2347852_totem_0/totem/orders/{id}/state</operation_uri>
+        <produces>application/json</produces>
+        <produces_customized>false</produces_customized>
+        <relative_path>/orders/{id}/state</relative_path>
+        <request_example>{"state":"2"}</request_example>
+        <requires_acl_authorization>false</requires_acl_authorization>
+        <requires_authentication>true</requires_authentication>
+        <requires_snc_internal_role>true</requires_snc_internal_role>
+        <short_description>Altera o status. Corpo: {"state":"2"} (1 Aguardando, 2 Preparando, 3 Pronto, 4 E</short_description>
+        <support_trailing_slash>false</support_trailing_slash>
+        <sys_class_name>sys_ws_operation</sys_class_name>
+        <sys_created_by>admin</sys_created_by>
+        <sys_created_on>2026-12-11 20:53:55</sys_created_on>
+        <sys_id>b93f549c1e1945dda4c6a70b1c04c739</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>Alterar status do pedido</sys_name>
+        <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+        <sys_update_name>sys_ws_operation_b93f549c1e1945dda4c6a70b1c04c739</sys_update_name>
+        <sys_updated_by>admin</sys_updated_by>
+        <sys_updated_on>2026-12-11 20:53:55</sys_updated_on>
+        <web_service_definition display_value="Totem Fast Food API">ab2eac45edc24e129f5f1991e2e4f6b1</web_service_definition>
+        <web_service_version/>
+    </sys_ws_operation>
+</record_update>

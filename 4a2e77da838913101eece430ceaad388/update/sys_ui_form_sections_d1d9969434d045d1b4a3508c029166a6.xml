@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_form_sections form_id="d1d9969434d045d1b4a3508c029166a6" sys_domain="global" table="x_2347852_totem_0_combo" version="3">
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>0</position>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 21:57:17</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>0b719ce5d81a475b84b904ce5bd414cc</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="x_2347852_totem_0_combo" name="x_2347852_totem_0_combo" sys_domain="global" view="Default view">d1d9969434d045d1b4a3508c029166a6</sys_ui_form>
+            <sys_ui_section caption="Combo" display_value="Combo" name="x_2347852_totem_0_combo" sys_domain="global" view="Default view">b71c5b49484c4f1c9d09865d4bb4cfb7</sys_ui_section>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 21:57:17</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form action="INSERT_OR_UPDATE">
+            <name>x_2347852_totem_0_combo</name>
+            <roles/>
+            <sys_class_name>sys_ui_form</sys_class_name>
+            <sys_created_by>admin</sys_created_by>
+            <sys_created_on>2026-12-11 20:53:54</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>d1d9969434d045d1b4a3508c029166a6</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>x_2347852_totem_0_combo</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Totem Fast Food" source="x_2347852_totem_0">4a2e77da838913101eece430ceaad388</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Totem Fast Food">4a2e77da838913101eece430ceaad388</sys_scope>
+            <sys_update_name>sys_ui_form_sections_d1d9969434d045d1b4a3508c029166a6</sys_update_name>
+            <sys_updated_by>admin</sys_updated_by>
+            <sys_updated_on>2026-12-11 20:53:54</sys_updated_on>
+            <sys_user/>
+            <view display_value="Default view" name="NULL">Default view</view>
+            <view_name/>
+        </sys_ui_form>
+    </sys_ui_form_sections>
+</record_update>

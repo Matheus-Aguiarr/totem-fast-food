@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="b7a6ebc0139a4064bfc7c794deec122b" label="Item do Pedido" name="x_2347852_totem_0_order_item" type="collection">
+        <element default="0" label="Preço unitário" name="unit_price" read_only="true" read_only_option="instance_configured" type="decimal"/>
+        <element label="Pedido" mandatory="true" name="order" reference="x_2347852_totem_0_order" reference_cascade_rule="delete" type="reference"/>
+        <element display="true" label="Combo" mandatory="true" name="combo" reference="x_2347852_totem_0_combo" type="reference"/>
+        <element default="1" label="Quantidade" mandatory="true" name="quantity" type="integer"/>
+        <index name="index">
+            <element name="combo"/>
+        </index>
+        <index name="index2">
+            <element name="order"/>
+        </index>
+    </element>
+</database>

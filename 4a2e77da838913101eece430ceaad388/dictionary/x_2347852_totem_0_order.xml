@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="4043e2abff1748f7a1f04133730ecb4d" extends="task" label="Pedido" name="x_2347852_totem_0_order" type="collection">
+        <element default="not_applicable" label="Status do pagamento" max_length="40" name="payment_status" type="string"/>
+        <element label="Pronto em" name="ready_at" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Observação" max_length="200" name="observacao" type="string"/>
+        <element default="0" label="Total" name="total" read_only="true" read_only_option="instance_configured" type="decimal"/>
+        <element label="Iniciado em" name="started_at" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element label="Entregue em" name="delivered_at" read_only="true" read_only_option="instance_configured" type="glide_date_time"/>
+        <element display="true" label="Senha" max_length="10" name="ticket_code" read_only="true" read_only_option="instance_configured" type="string"/>
+    </element>
+</database>
